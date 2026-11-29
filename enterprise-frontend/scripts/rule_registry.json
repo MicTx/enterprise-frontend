@@ -78,7 +78,7 @@
     },
     {
       "id": "GP-LAYOUT-GRID",
-      "summary": "业务页面内容区必须用 Layout 的显式 rows × cols（非平凡布局用 areas 矩阵）做区域划分，禁止裸 div / flex / grid 自拼页面区域",
+      "summary": "业务页面内容区必须用 Layout 的显式 rows × cols（非平凡布局优先用 areas 矩阵或每格显式 row/col/span；未传 areas 且未写坐标时按 DOM 顺序自动排布为合法退化；传 areas 时每格必须给 area，缺失即抛错）做区域划分，禁止裸 div / flex / grid 自拼页面区域",
       "level": "hard",
       "enforcement": "manual",
       "since": "1.7.0",
@@ -86,7 +86,7 @@
     },
     {
       "id": "GP-LAYOUT-CELL-CARD",
-      "summary": "每个区域恰好一个 Cell；每个 Cell 恰好一个 Card；禁止空 Cell、单 Cell 多 Card、Card 内再套 Card（全屏结果页按白名单例外）；PageCell 开发态校验并附带同名测试",
+      "summary": "每个区域恰好一个 Cell；每个 Cell 的元素子节点恰好一个 Card（文本等非元素子节点不参与校验）；禁止空 Cell、单 Cell 多 Card、Card 内再套 Card（全屏结果页按白名单例外）；PageCell 运行时校验并附带同名测试",
       "level": "hard",
       "enforcement": "test",
       "since": "1.7.0",
@@ -95,7 +95,7 @@
     },
     {
       "id": "GP-LAYOUT-CARD-CONTENT",
-      "summary": "Card content 必须由具名内容组件承载（ProTable/Descriptions/Form/Chart/List/Empty 等），禁止裸文本或 div 内容堆；Card title/extra 承载区域标题与操作；PageCard 开发态校验并附带同名测试",
+      "summary": "Card content 必须由具名内容组件承载（ProTable/Descriptions/Form/Chart/List/Empty 等），禁止裸文本或 div 内容堆；Card title/extra 承载区域标题与操作；PageCard 运行时校验并附带同名测试",
       "level": "hard",
       "enforcement": "test",
       "since": "1.7.0",
@@ -157,6 +157,31 @@
       "enforcement": "manual",
       "since": "1.7.0",
       "doc_anchor": "references/general-pages.md#操作反馈与用户控制"
+    },
+    {
+      "id": "GP-PROFESSIONAL-COPY",
+      "summary": "界面文案专业、简洁、明确，术语和双语动作一致。确认说明对象及后果，错误说明已知原因、数据是否保留及下一步",
+      "level": "hard",
+      "enforcement": "manual",
+      "since": "unreleased",
+      "doc_anchor": "references/general-pages.md#专业文案"
+    },
+    {
+      "id": "GP-HIDE-SCROLLBARS",
+      "summary": "共享样式默认隐藏横纵原生和自绘滚动条，保留原滚动归属、输入方式、可达性与强制无障碍呈现",
+      "level": "hard",
+      "enforcement": "manual",
+      "since": "unreleased",
+      "doc_anchor": "references/general-pages.md#滚动条与长内容导航",
+      "test": "template/src/layout.contract.test.ts"
+    },
+    {
+      "id": "GP-LONG-CONTENT-NAV",
+      "summary": "任一滚动区内容高度超过其可视高度两倍，须提供保留连续内容的纵向分节导航。无自然分组时提供等效的可操作定位入口",
+      "level": "hard",
+      "enforcement": "manual",
+      "since": "unreleased",
+      "doc_anchor": "references/general-pages.md#滚动条与长内容导航"
     },
     {
       "id": "GP-STATE-TRANSITIONS",

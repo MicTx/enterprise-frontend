@@ -20,8 +20,8 @@ Read `SKILL.md` for the full contract: eight-layer workflow, the conditional-loa
 仅命中时读取 `references/state-transitions.md`，纯静态与纯数据任务不读；流畅度以真
 浏览器测量为准，冻结动画的截图与 rAF 估算不作证据。
 
-每次改动另受两条全局硬约束：界面删减（`references/general-pages.md`）与三方体验账
-（`references/engineering.md`，UX / DX / AX 三方都变好、现有功能零破坏）。
+全局体验约束见 `references/general-pages.md` 的界面删减、专业文案、滚动条与长内容导航，
+以及 `references/engineering.md` 的三方体验账（UX / DX / AX 与现有功能零破坏）。
 
 页面布局为结构硬约束：业务页面内容区一律 `Layout`（rows × cols / areas）→ 每区域
 一个 `Cell` → 每 `Cell` 一个 `Card` → Card `content` 用内容组件；裸 div 栅格、空

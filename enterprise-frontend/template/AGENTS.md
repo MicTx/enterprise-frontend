@@ -13,34 +13,46 @@ skill 的 `references/`（本文件随模板交付，就近生效；与 skill �
 - `PageCard variant`：表格、地图、通栏图表用 `flush`；KPI / 紧凑列表用 `compact`；
   其余 `default`。Card 不自带 margin，间距由 Layout `gap` 承担。
 - 403 / 404 / 登录引导 / 打印页等全屏结果页可 `PageShell + Result` 直接承载，不包 Card。
+- `src/global.less` 统一隐藏滚动条外观，强制颜色模式不应用。保留原滚动容器；长内容定位和
+  专业文案按 skill `references/general-pages.md` 验收。
 
 ## 命令表
 
-| 场景                                            | 命令（在本目录下）           |
-| ----------------------------------------------- | ---------------------------- |
-| 安装依赖（prepare 钩子生成框架类型）            | `npm install`                |
-| 本地开发（mock 生效，无需后端）                 | `npm run dev`                |
-| 质量门 = Biome + 类型（提交前必过）             | `npm run lint`               |
-| 测试（Jest 串行受限内存，提交前必过）           | `npm run test:ci`            |
-| e2e 冒烟（需先装 chromium，dev server 自动起）  | `npm run e2e`                |
-| 生成服务层（openapi.json 改后重跑；目录勿手改） | `npm run openapi`            |
-| 单测快速定位                                    | `npm test -- <路径或关键字>` |
+| 场景                                            | 命令（在本目录下）                                                                                 |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 安装依赖（prepare 钩子生成框架类型）            | `npm install`                                                                                      |
+| 本地开发（mock 生效，无需后端）                 | `npm run dev`                                                                                      |
+| 生产构建（输出 `dist/`）                        | `npm run build`                                                                                    |
+| 预览构建产物                                    | `npm run preview`                                                                                  |
+| 质量门 = Biome + 类型（提交前必过）             | `npm run lint`                                                                                     |
+| 测试（Jest 串行受限内存，提交前必过）           | `npm run test:ci`                                                                                  |
+| 单测覆盖率报告                                  | `npm run test:coverage`                                                                            |
+| e2e 冒烟（需先装 chromium，dev server 自动起）  | `npm run e2e`                                                                                      |
+| e2e 有头模式（调试）                            | `npm run e2e:headed`                                                                               |
+| 生成服务层（openapi.json 改后重跑；目录勿手改） | `npm run openapi`                                                                                  |
+| 单测快速定位                                    | `npm test -- <路径或关键字>`                                                                       |
 | 响应式基线采集                                  | `VISUAL_RESPONSIVE=1 VISUAL_EVIDENCE_DIR=<目录> npm run e2e -- e2e/visual.spec.ts --grep "响应式"` |
 
 Playwright 浏览器下载被墙时走镜像：
 `PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright npx playwright install chromium`。
-本机 8000 端口被占用时，用 `PLAYWRIGHT_BASE_URL=http://localhost:8300` 让 dev server
-与 Playwright 对齐到同一端口；采集后按 skill `references/visual-review.md` 的响应式
+本机 8000 端口被占用时，同时设 `PORT=8300 PLAYWRIGHT_BASE_URL=http://localhost:8300`。
+本模板的 Umi dev 从 `PORT` 取监听端口，Playwright 通过命令传入的 `--port` 不生效。
+采集后按 skill `references/visual-review.md` 的响应式
 基线结构断言跑 `visual_baseline_check.py --manifest ... --validate-only` 与复采比对。
 
 禁令自扫（在本模板项目目录内）：`python3 <skill-root>/scripts/ban_scan.py src/`，
 退出码 0 = 干净（`<skill-root>`＝含 SKILL.md 的 skill 根目录；禁令真源
 `references/engineering.md` B1–B7）。
 
-## mock 账号（仅本地演示）
+## 演示数据与凭据（仅本地演示）
+
+mock 账号、seed 项目与 `openapi.json` 都是本地演示数据，不是生产凭据或生产契约：
 
 - `admin / admin123` —— admin 角色，含 `projects:manage` 权限码（可见新建/编辑/删除）
 - `viewer / viewer123` —— user 角色，无权限码（只读：仅详情）
+
+账号与项目均为虚构，仅在 dev server 的 mock 中生效。`openapi.json` 只是 projects 域的
+演示 spec；接真实后端时替换 `config/openapi.ts` 的 schemaPath 后重跑 `npm run openapi`。
 
 ## 新页面四步接线（顺序执行，每步有验收物）
 
@@ -92,9 +104,10 @@ grep -rn -e "<Tag" -e "<Badge" -e "subTitle=" -e "tooltip=" -e "description=" -e
 - 偏好持久化：`src/theme/settings.ts`（localStorage `my-admin.settings`，读时合并
   默认值）。rootContainer 层组件不可用 useModel / FormattedMessage（模型与 Intl
   Provider 均在其内层）——偏好变更走 `subscribeSettings` 订阅通道。
-- 文案：全部走 `src/locales/` + FormattedMessage（defaultMessage=中文兜底）；语言切换
-  用 SelectLang。`app.tsx` 启动时把 `window.g_locale` 钉到 umi 语言（pro-components
-  布局文案自判语言）。
+- 文案：全部走 `src/locales/`；组件内用 FormattedMessage（defaultMessage=中文兜底），
+  IntlProvider 之外的层（`app.tsx` / `ErrorBoundary`）用 `getIntl().formatMessage`。
+  语言切换用 SelectLang。`app.tsx` 启动时按 `localStorage.umi_locale`（缺省 zh-CN）
+  把 `window.g_locale` 钉住（pro-components 布局文案自判语言）。
 
 ## 禁令速查（完整表见 skill `references/engineering.md`）
 

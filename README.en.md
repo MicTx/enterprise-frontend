@@ -2,11 +2,22 @@
 
 [中文](README.md) | [English](README.en.md)
 
+**Unreleased snapshot**: this branch includes changes since v1.7.0. For the stable release, use [v1.7.0](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.7.0).
+
 **A constraint-driven spec for enterprise admin frontends** — a production-
 proven stack, design language, and engineering discipline distilled into a
 **hard-constraint checklist** that AI coding sessions execute directly.
 
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)](./LICENSE)
+
+## Table of Contents
+
+- [What this is](#what-this-is)
+- [Six design principles](#six-design-principles)
+- [Scope and scenarios](#scope-and-scenarios)
+- [Archive recipients: install, use and start a project](#archive-recipients-install-use-and-start-a-project)
+- [The spec system](#the-spec-system)
+- [License & distribution](#license--distribution)
 
 ## What this is
 
@@ -21,8 +32,9 @@ parts:
    (five sources of truth + unified request channel + content shell + quality
    gates). New projects start by copying the bundled template; it ships green
    on all gates.
-3. **The toolchain** — ban scanning, visual-evidence-package validation, an
-   installer, and a packager; the Python tools depend only on the Python 3
+3. **The toolchain** — ban and token self-scans, visual evidence-package and
+   baseline validation, rule-coverage and reference-metadata checks, an
+   installer, and a maintainer-side packager; the Python tools depend only on the Python 3
    standard library, and the installer additionally needs bash >= 3.2 and
    coreutils, so recipients can reproduce every acceptance check.
 
@@ -72,7 +84,7 @@ record format, and the fix-then-re-verify loop live in
 
 ## Archive recipients: install, use and start a project
 
-These instructions apply to this public version and its release archives.
+These instructions apply to both this public snapshot and the release archives.
 
 ### Install
 
@@ -154,4 +166,4 @@ source.
 
 ## License & distribution
 
-Licensed under [PolyForm Noncommercial 1.0.0](LICENSE). **Commercial use requires separate written authorization**. See the [third-party notices](THIRD_PARTY_NOTICES.md) and [changelog](CHANGELOG.md).
+This snapshot is licensed under [PolyForm Noncommercial 1.0.0](LICENSE). **Commercial use requires separate written authorization**. See [third-party notices](THIRD_PARTY_NOTICES.md) and the [changelog](CHANGELOG.md).

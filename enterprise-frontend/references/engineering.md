@@ -31,6 +31,10 @@ SKILL.md 路由表「质量门、禁令、新页面接线、构建环境」场�
 - **扫描器验收以退出码为准**：禁令自扫与 spec 包的 verify 命令直接依赖进程
   退出码（0/1/2）；禁止经 `| grep <子串>` 判定结果——违规输出里包含该子串时
   管道会吞掉非零退出码造成假绿。
+- **token 机检**：`python3 <skill-root>/scripts/token_scan.py <目标>/src` 扫裸 hex / rgb() /
+  非 calc 的 px 字面量（豁免 calc、零值、`.test.` 测试文件与路径尾
+  `src/theme/tokens.ts` 的真源；`.spec.*` 不豁免；退出码 0/1/2）；它是
+  [design-tokens](design-tokens.md#真源跟随规则) 的机械面，`gate.sh` 第 4 门已接入，不替代运行视觉证据。
 - **质量门可编排执行（dev-only）**：上述各门可经一键门禁 `scripts/gate.sh`（本地；
   dev-only——开发仓库编排面，不随发布包）或 CI 工作流（`.gitea/workflows/ci.yml`，
   dev-only）串联执行，两者同一命令组；编排不改变验收口径——仍以各命令进程
@@ -65,7 +69,7 @@ SKILL.md 路由表「质量门、禁令、新页面接线、构建环境」场�
   `{rule, path_pattern, owner, reason, expires}` 豁免——命中降为 warn 输出并附
   owner，过期即失效并在 stderr 提示复核。豁免是带 owner 与期限的受审对象，
   禁止无期限豁免与注释性放水；模板见 `scripts/waivers.example.json`。工具必须在
-  输出中给出「未关闭例外」摘要（规则 / 路径 / owner / expires）；完成判定只表示
+  输出中给出「未关闭例外」摘要（规则 / 路径 / owner；过期豁免在 stderr 单独提示）；完成判定只表示
   「无未豁免 error」，不得表述为「禁令零违反」。
 - **正则不覆盖的人工复查项**：`require()` 解构导入、`import.meta` 别名取值、页面裸
   `fetch`（data-layer 的「第三条通道」）、MemoryRouter 是否只用于组件内嵌渲染、经 CDN URL

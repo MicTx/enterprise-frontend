@@ -31,7 +31,7 @@ test.describe.configure({ timeout: 300_000 });
 
 // 用例隔离：dev server 的 mock 内存态跨 spec 持久，smoke「新建项目」会向
 // projects 列表插入动态行。每条视觉用例前把 mock 恢复到 seed，保证全量运行时
-// projects 两格与 v1 基线逐像素一致（不依赖 -- e2e/visual.spec.ts 隔离采集）。
+// projects 两格在 v2 采集时点逐像素一致；v2 早于当前布局原语，复采前不作当前比对。
 test.beforeEach(async ({ request }) => {
   // 冷启动首次请求可能触发打包，超时预算与 READY_TIMEOUT 对齐。
   const reset = await request.post('/api/__mock/reset/projects', {

@@ -125,3 +125,70 @@ test('404 路由兜底页可达', async ({ page }) => {
   await expect(page.getByText('404')).toBeVisible();
   await expect(page.getByText('页面不存在或已被移动。')).toBeVisible();
 });
+
+test.describe('全局滚动条样式', () => {
+  test.use({ viewport: { width: 375, height: 800 }, hasTouch: true });
+
+  test('保留双轴滚动、键盘与触控，强制颜色模式使用原生滚动条', async ({
+    page,
+    context,
+  }) => {
+    await login(page, 'admin', 'admin123');
+    await expect(page.getByRole('link', { name: '查看项目' })).toBeVisible();
+    await page.evaluate(() => {
+      const fixture = document.createElement('div');
+      fixture.innerHTML = `
+        <section aria-label="滚动测试区" tabindex="0"
+          style="position:fixed;top:16px;left:16px;width:240px;height:240px;overflow:auto;z-index:9999">
+          <div style="width:720px;height:720px">测试内容</div>
+        </section>
+        <div data-testid="virtual-scrollbar" class="ant-select-dropdown-list-scrollbar"></div>`;
+      document.body.append(fixture);
+    });
+    const region = page.getByRole('region', { name: '滚动测试区' });
+    const virtualScrollbar = page.getByTestId('virtual-scrollbar');
+    await expect(region).toHaveCSS('scrollbar-width', 'none');
+    await expect(virtualScrollbar).toHaveCSS('display', 'none');
+    await region.hover();
+    await page.mouse.wheel(120, 120);
+    await expect
+      .poll(() => region.evaluate((node) => node.scrollTop))
+      .toBe(120);
+    await expect
+      .poll(() => region.evaluate((node) => node.scrollLeft))
+      .toBe(120);
+
+    await region.focus();
+    await expect(region).toBeFocused();
+    await page.keyboard.press('End');
+    await expect
+      .poll(() =>
+        region.evaluate(
+          (node) => node.scrollHeight - node.clientHeight - node.scrollTop,
+        ),
+      )
+      .toBe(0);
+    await page.keyboard.press('Home');
+    await expect.poll(() => region.evaluate((node) => node.scrollTop)).toBe(0);
+    await page.keyboard.press('ArrowRight');
+    await expect
+      .poll(() => region.evaluate((node) => node.scrollLeft))
+      .toBeGreaterThan(120);
+
+    const session = await context.newCDPSession(page);
+    await session.send('Input.synthesizeScrollGesture', {
+      x: 150,
+      y: 150,
+      yDistance: -140,
+      gestureSourceType: 'touch',
+      preventFling: true,
+    });
+    await expect
+      .poll(() => region.evaluate((node) => node.scrollTop))
+      .toBeGreaterThan(0);
+
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(region).toHaveCSS('scrollbar-width', 'auto');
+    await expect(virtualScrollbar).toHaveCSS('display', 'block');
+  });
+});

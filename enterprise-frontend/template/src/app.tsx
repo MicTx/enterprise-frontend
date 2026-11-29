@@ -178,7 +178,7 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
         <SettingsDrawerHost />
       </>
     ),
-    // 头部语言切换（umi locale 内置，随 localStorage ant_locale 持久化）
+    // 头部语言切换（umi locale 内置，随 localStorage umi_locale 持久化）
     rightContentRender: () => <SelectLang />,
     unAccessible: <Forbidden />,
     noFound: <NotFound />,

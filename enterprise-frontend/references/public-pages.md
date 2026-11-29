@@ -103,6 +103,8 @@ size_budget: 180
 ## 交互态与动效
 
 - 四态与交互态基线见 [general-pages §交互态与可访问基线](general-pages.md#交互态与可访问基线)。
+- 分节结构沿用公开页面策略，长内容定位与滚动条要求见
+  [滚动条与长内容导航](general-pages.md#滚动条与长内容导航)。
 - 动效机制（只动画 `transform` / `opacity`、`prefers-reduced-motion`、
   `IntersectionObserver`、禁止未节流 scroll）唯一真源见
   [design-tokens §动效与交互状态](design-tokens.md#动效与交互状态)。

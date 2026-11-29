@@ -2,10 +2,21 @@
 
 [中文](README.md) | [English](README.en.md)
 
+**未发布快照**：本分支包含 v1.7.0 之后的改动；正式版请使用 [v1.7.0](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.7.0)。
+
 **约束驱动的企业级中后台前端规范** —— 把一套在生产环境验证过的技术栈、设计语言
 与工程纪律，蒸馏为 AI 编码会话可直接执行的**硬约束清单**。
 
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)](./LICENSE)
+
+## 目录
+
+- [这是什么](#这是什么)
+- [六条设计原则](#六条设计原则)
+- [适用面与场景](#适用面与场景)
+- [归档接收方：安装、使用与新建项目](#归档接收方安装使用与新建项目)
+- [规范体系](#规范体系)
+- [许可与分发](#许可与分发)
 
 ## 这是什么
 
@@ -16,8 +27,9 @@
    接线纪律与自查钩子，全部写成「必须怎么做」，而不是「可以参考」。
 2. **起始模板**——`template/` 非地图基座合规骨架（五真源 + 统一请求通道 +
    内容壳 + 质量门），新项目冷启动从复制随包模板开始，出厂即门禁全绿。
-3. **工具链**——禁令扫描、视觉证据包校验、安装器与打包器；Python 工具仅依赖
-   Python 3 标准库，安装器另需 bash ≥3.2 与 coreutils，接收方可以逐条复现验收。
+3. **工具链**——禁令与 token 自扫、视觉证据包与基线校验、规则覆盖与文档元数据
+   检查、安装器与维护侧打包器；Python 工具仅依赖 Python 3 标准库，安装器另需
+   bash ≥3.2 与 coreutils，接收方可以逐条复现验收。
 
 它同时服务两类读者：**AI 会话**把它当作执行规范（装载即生效），**人类工程师**
 把它当作一份企业前端工程约束手册。
@@ -57,7 +69,7 @@ finding 格式、修复复验闭环见 `references/visual-review.md`，只在命
 
 ## 归档接收方：安装、使用与新建项目
 
-本节适用于此公开版本和发布归档。
+本节适用于此公开快照和发布归档。
 
 ### 安装
 
@@ -134,4 +146,4 @@ Decision Rules → Boundaries → Anti-Patterns → Review Loop → References�
 
 ## 许可与分发
 
-以 [PolyForm Noncommercial 1.0.0](LICENSE) 授权；**商业使用需另行书面授权**。第三方许可见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)，变更见 [CHANGELOG](CHANGELOG.md)。
+本快照以 [PolyForm Noncommercial 1.0.0](LICENSE) 授权。**商业使用需另行书面授权**。第三方许可见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)，变更见 [CHANGELOG](CHANGELOG.md)。

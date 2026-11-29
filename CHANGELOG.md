@@ -6,6 +6,8 @@ The format follows Keep a Changelog headings so the packaging step can extract v
 
 ## [Unreleased]
 
+This section is a preview, not part of the v1.7.0 release.
+
 ## [1.7.0] - 2026-11-26
 
 ### Changed

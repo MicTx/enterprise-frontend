@@ -10,24 +10,41 @@ queryKeys / token）+ 统一请求通道 + 内容壳，全部符合规范禁令�
 cp -r template/ my-admin && cd my-admin
 npm install        # 安装依赖（版本范围对齐快照栈；规范本身版本无关）
 npm run prepare    # 框架 setup（生成类型，tsc 的输入）
-npm run dev        # 启动开发服务
+npm run dev        # 启动开发服务（mock 生效）
+npm run build      # 生产构建（输出 dist/）
+npm run preview    # 预览构建产物
 ```
 
 ## 已含骨架
 
-- `config/config.ts` — 框架配置 + `request` 的 `dataField` 契约（`dataField: 'data'`）
-- `src/theme/tokens.ts` — 主题 token 真源（应用面 = ThemeProvider，随暗色偏好切 algorithm）
-- `src/app.tsx` — 运行时请求真源（`request` 导出：baseURL /api、Bearer 拦截器、
-  401 统一收敛跳首页）
+- `config/config.ts` — 框架配置；`request` 只留 `dataField: 'data'` 契约
+- `src/app.tsx` — 运行时请求真源（`request` 导出：baseURL /api、同源 Bearer、
+  401 统一收敛），另挂 provider 链、菜单裁剪与按 `showType` 的错误分发
+- `src/theme/tokens.ts` — 主题 token 真源（亮/暗两套颜色 + `layoutTokens`）
+- `src/components/ThemeProvider.tsx` — 主题应用面（token、暗色 algorithm、
+  减动效偏好与 antd 文案 locale 同源接线）
+- `src/theme/motion.ts` — 系统减动效真源（`prefers-reduced-motion` 读取与订阅）
+- `src/theme/settings.ts` — 偏好持久化（localStorage `my-admin.settings`，
+  读时合并默认值，`subscribeSettings` 通知 rootContainer 层组件）
+- `src/components/SettingsDrawerHost.tsx` — 设置抽屉宿主（变更持久化并回写 initialState）
+- `src/components/ErrorBoundary.tsx` — 渲染错误兜底（挂在 rootContainer 最外层）
+- `src/components/OfflineBanner.tsx` — 断网提示条（监听 online/offline 事件）
 - `config/defaultSettings.ts` — ProLayout 布局参数真源
 - `config/routes.ts` — 路由真源（菜单可见性改 `src/nav/navViews.ts`，两处同步）
+- `src/nav/navViews.ts` — 导航真源（视图、角色白名单与菜单可见路径）
 - `src/access.ts` — 权限真源（页面用 `useAccess()` 消费）
 - `src/services/queryKeys.ts` — 查询键字典（四条键模式 + 反例注释）
 - `src/utils/apiClient.ts` — 统一请求客户端（B1：页面不直连 axios）
+- `src/services/projects.ts` — 项目域演示服务层（CRUD 经 apiClient）
+- `src/services/api/` — OpenAPI 生成层（`npm run openapi` 生成并入 git，目录勿手改）
+- `src/services/openapiAdapter.ts` — 生成层解包层（按 `dataField='data'` 契约解包，
+  返回形状与演示层一致）
 - `src/components/PageShell.tsx` — 内容壳（锁视口 / 页滚例外声明）
 - `src/components/PageLayout.tsx` — 布局原语（PageLayout / PageCell / PageCard，
   业务页面按 Layout → Cell → Card → content 四层落地）
+- `src/tailwind.css` — Tailwind 入口（`app.tsx` import 后生效）
 - `src/pages/Home.tsx` — 形态示例（新页面先用 design-reasoning 推理再实现）
+- `mock/` — dev-only mock 端点（登录与项目域，不进构建产物）
 
 ## 边界说明
 
@@ -35,4 +52,4 @@ npm run dev        # 启动开发服务
   （含 SDK 资产同步脚本与 postinstall 钩子）。
 - 质量门：`npm run lint`（Biome lint + 格式 + tsc）与 `npm run test:ci`（串行受限内存）；
   格式化统一走 `npm run biome`。
-- 构建运行验证需接收方执行 `npm install`（模板交付为静态契约面）。
+- 构建与运行验证由接收方安装依赖后执行（模板交付为静态契约面）。

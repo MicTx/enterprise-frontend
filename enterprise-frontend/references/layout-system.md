@@ -38,9 +38,9 @@ PageShell（视口壳：锁视口，不承担分区）
 | 编号 | 公理 | 判定 |
 | --- | --- | --- |
 | L1 | **Layout 必选**：业务页面的内容区根节点必须是 `PageLayout`；`PageShell` 只提供视口与内边距，不承担分区 | 页面 JSX 出现裸 `div` + Tailwind `grid` / `flex` 自拼页面区域 → 违规 |
-| L2 | **行列显式**：`PageLayout` 必须给出 `rows` 与 `cols`（或 `columns` 快捷列数）；非 1×1 布局必须给出 `areas` 矩阵或每格显式 `row/col/span` | 仅写 `display: grid` 而无轨道定义、或用子元素 `order` 决定位置 → 违规 |
+| L2 | **行列显式**：`PageLayout` 必须给出 `rows` 与 `cols`（或 `columns` 快捷列数）；区域定位优先用 `areas` 矩阵或每格显式 `row/col/span`，未传 `areas` 且未写坐标时按 DOM 顺序自动排布（合法退化）；传 `areas` 时每格必须给 `area` | 仅写 `display: grid` 而无轨道定义、或用子元素 `order` 决定位置 → 违规 |
 | L3 | **区域唯一**：每个区域恰好一个 `PageCell`；`PageLayout` 的直接子节点只能是 `PageCell` | 在 Layout 下直接放内容、放两个 Cell 叠在同一区域 → 违规 |
-| L4 | **一 Cell 一 Card**：每个 `PageCell` 必须且只能承载一个 `PageCard`；禁止空 Cell、一个 Cell 多张 Card、Card 内再套 Card | `PageCell` 下直接放 `div` / `ProTable` / 多张 Card → 违规 |
+| L4 | **一 Cell 一 Card**：每个 `PageCell` 的元素子节点必须且只能是一个 `PageCard`；禁止空 Cell、一个 Cell 多张 Card、Card 内再套 Card | `PageCell` 下直接放 `div` / `ProTable` / 多张 Card → 违规 |
 | L5 | **Card 内容组件化**：`PageCard` 的 `content` 必须是具名内容组件（见 §Card 内容组件）；禁止裸文本、裸 `div` 内容堆、卡片内自制页面骨架 | `content={<div>...</div>}` 承载业务内容、Card 内直接写说明文字代替组件 → 违规 |
 | L6 | **单一页面级 Layout**：一个页面只允许一个 `PageLayout`；Card 内部的分组由内容组件自身承担，不再嵌套 `PageLayout` | Card 内出现第二个 `PageLayout` → 违规（内容组件内部自有布局不在此列） |
 
@@ -86,11 +86,11 @@ PageShell（视口壳：锁视口，不承担分区）
 
 - `area` 与 `row / col / colSpan / rowSpan` 互斥；`area` 必须在 `areas` 矩阵中存在，
   且每个矩阵区域恰好被一个 Cell 使用。
-- 不写坐标时按 DOM 顺序自动排布，但仍受 `cols` / `areas` 约束。
+- 未传 `areas` 且未写坐标时按 DOM 顺序自动排布；传 `areas` 时每个 Cell 必须给 `area`，缺失即抛错。
 - `span` 可给出响应式跨列：`{ base: 3, lg: 3, md: 6, xs: 12 }`；未给的档位继承
-  上一档。跨列总和在每一档不得超过该档列数。
-- 运行时校验：`PageCell` 的直接子元素必须恰好是一个 `PageCard`；违反时开发态
-  直接抛错，不静默降级。
+  上一档。跨列总和在每一档不得超过该档列数；`xl` 档在随包模板只写变量未被消费（见 §响应式规则）。
+- 运行时校验：`PageCell` 的元素子节点必须恰好为一个 `PageCard`；文本 / 数字等非元素
+  子节点不参与计数与拦截（审查仍视为违规），违反时直接抛错。
 
 ### PageCard
 
@@ -171,7 +171,7 @@ Card `content` 只接**具名内容组件**。选型表：
 
 - **一个 content 一个主组件**：Card content 可以包含该组件所需的子元素，但不把
   表格 + 图表 + 表单拼成一个无名字段堆；需要多块内容时拆成多个 Cell / Card。
-  `PageCard` 在开发态校验 `content` 必须是 React 组件节点（非裸文本、非原生
+  `PageCard` 校验 `content` 必须是 React 组件节点（非裸文本、非原生
   `div` / `span`），违规直接抛错，不静默降级。
 - **标题与操作归 Card**：区域标题、刷新、新建等放在 `title` / `extra`；内容组件
   内部只保留自身工具栏（搜索、列设置、分页等）。
@@ -196,6 +196,8 @@ Card `content` 只接**具名内容组件**。选型表：
    显式声明；声明后布局回到文档流，但 Card 内部仍保持自己的滚动边界。
 6. 禁止在 Cell 或 Card 里写 `position: absolute` 的整页覆盖层来逃避高度链；禁止
    用 `100vh`（移动端浏览器地址栏会变化），统一走 `100dvh` 链。
+7. 页、卡片与组件只隐藏滚动条外观。长内容在实际滚动容器内定位，详见
+   [滚动条与长内容导航](general-pages.md#滚动条与长内容导航)。
 
 ## 响应式规则
 
@@ -211,15 +213,16 @@ Card `content` 只接**具名内容组件**。选型表：
 规则：
 
 - `PageLayout collapse` 默认 `md`：低于 768px 自动单列，Cell 按 DOM 顺序堆叠。
-- 跨列用 `PageCell span` 的 `base / lg / md / xs` 四档表达；每一档跨列总和不得超过
-  列数，否则自动换行会破坏阅读顺序。
+- 跨列用 `PageCell span` 表达：props 接受 `base / xl / lg / md / sm / xs` 六档；随包模板实际生效
+  `base`（含 xl 区间）/ `lg` / `md` / `sm` / `xs` 五档，`xl` 只写变量未被消费，依赖 xl 档须在目标仓库补消费规则；
+  每一档跨列总和不得超过列数，否则自动换行会破坏阅读顺序。
 - 窄屏不横向溢出：表格用 `scroll={{ x }}` 或列裁剪，Card 不设固定宽度；最小可读
   宽度低于目标仓库基线时，优先减列 / 折叠次要信息，不缩字号。
 - 禁止隐藏主要操作或把操作塞进悬浮按钮；可隐藏的只有非关键装饰与重复信息。
 - 响应式只改变布局，不改变权限、查询参数与业务行为。
 - **截图基线**：xl / lg / md / sm 四档的截图回归基线由
   [visual-review](visual-review.md#响应式基线结构断言) 的响应式基线协议承载；
-  `docs/visual-baselines/r1/` 固化 `/` 与 `/projects` 的 8 张采集图，逐图带
+  `docs/visual-baselines/r1/` 固化 `/?login=1` 与 `/projects` 的 8 张采集图，逐图带
   `breakpoint` / `viewport`，门禁按工具退出码与结构断言判定。
 
 ## 例外与白名单

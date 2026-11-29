@@ -289,7 +289,7 @@ finding:
 - `verdict=pass` 仅当 `retries.classification=pass` 且无未关闭 finding；
   `flaky` 不得推进基线；`not-run` 仅用于未执行。
 - 截图路径必须相对证据包、存在且 SHA-256 匹配；禁止绝对路径与 `..`。
-- 记录由 `scripts/visual_review_check.py` 校验（退出码 0/1/2）。
+- 记录由 `scripts/visual_review_check.py` 校验其结构子集（top-level 键、级别必需字段、截图路径/哈希、retry/verdict；退出码 0/1/2）；字段形状与枚举仍以本节示例为准，checker 通过不等于完整 schema 合规。
 
 ## 基线回归机制
 
@@ -341,7 +341,7 @@ file/route/theme/locale/sha256）；版本号只增不改，新版本建立后�
 - **工具即真源**：常驻自证命令
   `python3 scripts/visual_baseline_check.py --manifest docs/visual-baselines/r1/manifest.json --validate-only`；
   回归比对命令 `--baseline docs/visual-baselines/r1 --capture <复采目录>`。
-  人工不复述工具结论；`RESULT: pass` 与退出码 0 才算响应式基线通过。
+  人工不复述工具结论；自证 `RESULT: ok` / 比对 `RESULT: pass` 且退出码 0 才算响应式基线通过。
 - **门禁接线**：`scripts/gate.sh` 第 6 门与 CI python job 同源执行该自证命令；
   `scripts/tests/test_responsive_baseline.py` 锁定路由 × 断点矩阵、PNG 尺寸、
   自证 / 自比对与采集开关。真实采集复采证据见 `docs/visual-baselines/r1/CAPTURE.md`。

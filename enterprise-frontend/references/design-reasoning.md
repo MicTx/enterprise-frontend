@@ -260,6 +260,7 @@ export default function ExampleDetailDrawer({ open, detail, loading, error, onRe
 形态：<形态判定矩阵中的一种；复合需求列组合>
 布局：<布局模式表中的一种或组合>
 布局坐标：rows=<...>；cols=<...>；areas=<...>；cells=<区域名 → Card variant + 内容组件>
+滚动与定位：<滚动容器、各断点的溢出预估、超过两屏时的分节或定位入口>
 决策记录：<信息组织与层级类改动的决策依据（谁在什么场景先读什么）；
           至少对比一个更轻方案 / 保留现状方案；字段数量、读取数量、排版整齐
           不作执行质量证据>
@@ -274,6 +275,7 @@ export default function ExampleDetailDrawer({ open, detail, loading, error, onRe
 
 Review Loop 复查时以设计产物为对照：组件组成缺四态、布局违反滚动归属、
 形态擅自变更、保留的文字落不进保留清单，均视为未按设计实现。
+滚动高度预估在实现后实测，判定与交互按[滚动条与长内容导航](general-pages.md#滚动条与长内容导航)。
 
 ## 交叉引用
 

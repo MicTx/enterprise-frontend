@@ -2,13 +2,13 @@
 load_when: "已判场景但未命中首批必读，或复合场景／收尾需核对覆盖缺口；按场景取必读锚点与自查钩子"
 rule_ids: []
 depends_on: ["layout-system.md","engineering.md","design-reasoning.md","general-pages.md","data-layer.md","design-tokens.md","testing-guide.md","public-pages.md","map-layers.md","map-interaction.md","visual-review.md","state-transitions.md"]
-size_budget: 144
+size_budget: 146
 ---
 
 # 场景覆盖矩阵（scenario-coverage）
 
-> 四个核心场景 + 公开页面 / 视觉审查条件叠加 → 规范条目映射矩阵（顺序：地图工作台 →
-> 规范审查 → 存量页面修改 → 非地图 CRUD；公开页面与视觉审查为条件叠加，不改变四场景主分类）。
+> 四个核心场景 + 公开页面 / 视觉审查 / 状态转换条件叠加 → 规范条目映射矩阵（顺序：地图工作台 →
+> 规范审查 → 存量页面修改 → 非地图 CRUD；公开页面、视觉审查与状态转换为条件叠加，不改变四场景主分类）。
 > 先执行 SKILL.md Workflow 的首批必读；未命中或需核对复合场景／收尾时，再按本篇取锚点与自查钩子。
 > 矩阵只做映射不复制条文——约束条文的单一真源在各规范文档与
 > [engineering](engineering.md) 禁令表。
@@ -23,6 +23,8 @@ size_budget: 144
   场景高发/侧重项**，不是适用性边界——未列入的禁令同样适用。
 - **界面删减与三方体验账同样恒全局适用**：前者作用于本次新增或触碰的界面，后者作用于
   每次改动的交付说明；二者是语义判定、不入 B 禁令与扫描规则表，矩阵只在各场景给入口行。
+- **文案与滚动同样全局硬执行**。触碰文案核对[专业文案](references/general-pages.md#专业文案)，
+  涉及滚动核对[滚动条与长内容导航](references/general-pages.md#滚动条与长内容导航)及其验收项。
 - 工作面之间不互斥：一个任务可同时命中多个工作面，逐行取用；地图场景额外叠加
   两篇地图文档（SKILL.md 路由表条件加载）；公开访客页面额外叠加公开页文档，中后台
   任务不读；截图像素级审查 / 视觉回归 / e2e 修改意见任务额外叠加视觉审查文档，
@@ -79,7 +81,7 @@ size_budget: 144
 | 列表/表单/详情 | [general-pages](references/general-pages.md#CRUD-模式) | ProTable 列表（卡内滚）；Modal+Form 编辑；Descriptions 详情；Empty/Alert | — | 对照列表页 / 编辑弹层 / 详情抽屉既有形态 |
 | 请求与缓存 | [data-layer](references/data-layer.md#双通道请求) | 通道二选一；apiClient 双认证；不直连 axios | B1 | `python3 <skill-root>/scripts/ban_scan.py <目标>` |
 | 服务端状态 | [data-layer](references/data-layer.md#queryKeys-真源模式) | 单一真源键字典；四条键模式；invalidate 打 root | — | `grep -n "queryKeys\\." <目标>` |
-| 登录态与推送 | [data-layer](references/data-layer.md#401-统一收敛) | 401 恒处理；不建独立登录路由页；SSE 走框架 | — | `grep -n "login=1" <目标>` |
+| 登录态与推送 | [data-layer](references/data-layer.md#401-统一收敛) | 401 恒处理；不建独立登录路由页；SSE 走目标仓库请求层封装 | — | `grep -n "login=1" <目标>` |
 | 主题与样式 | [design-tokens](references/design-tokens.md#真源跟随规则) | 真源跟随；禁双 token 体系；why 注释惯例 | — | `grep -nE "#[0-9a-fA-F]{6}" <目标>`（硬编码色值抽查） |
 | 四态承载 | [general-pages](references/general-pages.md#四态一致承载) | 每数据区块加载/空/错误/禁用齐备 | — | `grep -n -e "Skeleton" -e "Empty" -e "ErrorBoundary" -e "disabled" <目标>` |
 | 界面删减 | [general-pages](references/general-pages.md#界面删减) | 删除试读；读不懂则重新设计布局不补字；保留清单（四态文案 / 校验 / 单位 / 状态 Tag / 可访问名称） | — | `grep -rn -e "<Tag" -e "<Badge" -e "subTitle=" -e "tooltip=" -e "description=" -e 'type="secondary"' <目标>`（候选清单，逐处试读） |

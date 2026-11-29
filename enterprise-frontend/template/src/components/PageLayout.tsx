@@ -13,10 +13,10 @@ import { layoutTokens } from '@/theme/tokens';
  *
  * 结构契约：
  * - PageLayout 只接 PageCell，显式声明 rows × cols / areas；
- * - PageCell 只接一个 PageCard，区域与卡片一对一；
+ * - PageCell 的元素子节点只接一个 PageCard，区域与卡片一对一；
  * - PageCard 的 content 只接内容组件（ProTable / Descriptions / Chart / ...）。
  *
- * 运行时在开发态直接抛错，避免页面悄悄退回裸 div 拼装。
+ * 运行时直接抛错，避免页面悄悄退回裸 div 拼装。
  */
 
 export type GridTrack = number | 'auto' | `minmax(${string})`;

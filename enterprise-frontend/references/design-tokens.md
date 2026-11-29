@@ -18,7 +18,7 @@ size_budget: 156
 
 ## 基础 token 清单
 
-真源：主题配置文件的 theme.token 段（`cssVar: true` 开启 CSS 变量模式）。
+真源：主题配置文件的 theme.token 段（`cssVar` 开启 CSS 变量模式）。
 清单值即维度默认值（真源跟随规则见下）：
 
 | 维度 | 默认值 |
@@ -69,13 +69,16 @@ Tag 状态文字取全局 colorSuccess（Tag 无 success 前景组件 token）�
 - layout `side`、siderWidth `240`、fixedHeader、fixSiderbar、contentWidth `Fluid`。
 - 菜单形态：type `group` + defaultOpenAll + autoClose `false`（分组标题不可点击、
   子项平铺）。
-- header 高 `56`（`heightLayoutHeader: 56`，与内容区高度链 `calc(100dvh - 56px)`
-  对齐——高度链细则见 [general-pages](general-pages.md) §布局骨架）。
+- header 高 `56`；随包模板在 `template/src/global.less` 固化 `calc(100dvh - 56px)`，
+  ProLayout 目标仓库可用 `heightLayoutHeader` token 对齐——高度链细则见
+  [general-pages](general-pages.md) §布局骨架。
 - 菜单态 token：文字 `#475569`、选中文字 `#1677ff`、选中底 `rgba(22,119,255,0.12)`、
   hover 底 `rgba(22,119,255,0.08)`。
 - pageContainer padding 归零：间距归内容壳，不靠页容器默认内边距。
 - 主题形态：navTheme `light`（浅色）；本规范不强制暗色模式，目标仓库
   自行决策。
+- 以上为布局维度默认值；随包模板落地 layout / sider / header / 菜单形态，菜单态 token
+  与 pageContainer padding 未显式覆盖（按 ProComponents 默认），目标仓库按真源覆盖。
 
 **布局 token（Layout / Cell / Card 专用）**：真源为 `template/src/theme/tokens.ts`
 的 `layoutTokens`（新建项目直接消费；存量仓库沿用其布局 token，不另起一套）。
@@ -131,6 +134,9 @@ Tag 状态文字取全局 colorSuccess（Tag 无 success 前景组件 token）�
   本篇清单值即其默认值；无模板可复制时才以本篇清单做维度完备性对照、直接落地。
 - **禁止**：在目标仓库开第二套 token 体系（双主题并行）、散落硬编码色值/尺寸
   绕过 token——偏离必须改真源并带 why 注释（见组件级 token 节惯例）。
+- **机检**：`python3 <skill-root>/scripts/token_scan.py <目标>/src` 扫描 .ts/.tsx 裸 hex /
+  rgb() / 非 calc 的 px 字面量（豁免 calc、零值、`.test.` 测试文件、路径尾为
+  `src/theme/tokens.ts` 的真源；`.spec.*` 不豁免；退出码 0/1/2）。该机械面不替代运行视觉证据。
 
 ## 交叉引用
 
