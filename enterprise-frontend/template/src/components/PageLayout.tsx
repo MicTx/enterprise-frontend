@@ -3,7 +3,9 @@ import {
   Children,
   type ComponentProps,
   type CSSProperties,
+  Fragment,
   isValidElement,
+  type ReactElement,
   type ReactNode,
 } from 'react';
 import { layoutTokens } from '@/theme/tokens';
@@ -36,15 +38,15 @@ export interface PageLayoutProps {
   gap?: number;
   /** 是否吃满内容区高度；单卡片占位页可设 false（默认 true）。 */
   fill?: boolean;
-  /** 窄屏收缩档：默认 md（低于 md 断点单列堆叠）。 */
+  /** 窄屏收缩档：默认 md（低于 md 断点单列堆叠）；单列布局无列可收，恒不收缩。 */
   collapse?: LayoutCollapse;
   className?: string;
   children?: ReactNode;
 }
 
 export interface ResponsiveSpan {
+  /** xl 区间（宽度 ≥ 1200）及未配置更窄档位时的跨列数。 */
   base?: number;
-  xl?: number;
   lg?: number;
   md?: number;
   sm?: number;
@@ -79,6 +81,15 @@ const AREA_NAME = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
 function trackToCss(track: GridTrack): string {
   return typeof track === 'number' ? `minmax(0, ${track}fr)` : track;
+}
+
+// 结构校验只认真实元素：文本、数字与 Fragment 包裹都会绕过一对一契约。
+function elementChildren(children: ReactNode, message: string): ReactElement[] {
+  const items = Children.toArray(children);
+  if (items.some((item) => !isValidElement(item) || item.type === Fragment)) {
+    throw new Error(message);
+  }
+  return items as ReactElement[];
 }
 
 export function PageCard({
@@ -130,12 +141,12 @@ export function PageCell({
   className,
   children,
 }: PageCellProps) {
-  const items = Children.toArray(children).filter(isValidElement);
+  const cellMessage =
+    'PageCell: 每个 Cell 必须且只能承载一个 PageCard（layout-system §布局公理 L4）';
+  const items = elementChildren(children, cellMessage);
   const only = items.length === 1 ? items[0] : null;
   if (!only || only.type !== PageCard) {
-    throw new Error(
-      'PageCell: 每个 Cell 必须且只能承载一个 PageCard（layout-system §布局公理 L4）',
-    );
+    throw new Error(cellMessage);
   }
   if (area && (row || col || rowSpan || colSpan !== 1 || span)) {
     throw new Error(
@@ -143,14 +154,9 @@ export function PageCell({
     );
   }
   if (span) {
-    const values = [
-      span.base,
-      span.xl,
-      span.lg,
-      span.md,
-      span.sm,
-      span.xs,
-    ].filter((value): value is number => value !== undefined);
+    const values = [span.base, span.lg, span.md, span.sm, span.xs].filter(
+      (value): value is number => value !== undefined,
+    );
     if (values.some((value) => !Number.isInteger(value) || value < 1)) {
       throw new Error('PageCell: span 各档必须是 >= 1 的整数');
     }
@@ -163,7 +169,6 @@ export function PageCell({
     ...(span
       ? {
           '--cell-span': span.base ?? colSpan,
-          '--cell-span-xl': span.xl,
           '--cell-span-lg': span.lg,
           '--cell-span-md': span.md,
           '--cell-span-sm': span.sm,
@@ -206,11 +211,11 @@ export function PageLayout({
   if (rows.length === 0 || resolvedCols.length === 0) {
     throw new Error('PageLayout: rows / cols 不能为空');
   }
-  const cells = Children.toArray(children).filter(isValidElement);
+  const layoutMessage =
+    'PageLayout: 直接子节点只能是 PageCell（layout-system §布局公理 L3）';
+  const cells = elementChildren(children, layoutMessage);
   if (cells.length === 0 || cells.some((cell) => cell.type !== PageCell)) {
-    throw new Error(
-      'PageLayout: 直接子节点只能是 PageCell（layout-system §布局公理 L3）',
-    );
+    throw new Error(layoutMessage);
   }
   if (areas) {
     if (
@@ -237,6 +242,7 @@ export function PageLayout({
       );
     }
   }
+  const effectiveCollapse = resolvedCols.length > 1 ? collapse : 'none';
   const style: CSSProperties = {
     gridTemplateRows: rows.map(trackToCss).join(' '),
     gridTemplateColumns: resolvedCols.map(trackToCss).join(' '),
@@ -251,7 +257,7 @@ export function PageLayout({
   };
   return (
     <div
-      className={`page-layout page-layout--collapse-${collapse}${fill ? '' : ' page-layout--fill-auto'}${className ? ` ${className}` : ''}`}
+      className={`page-layout page-layout--collapse-${effectiveCollapse}${fill ? '' : ' page-layout--fill-auto'}${className ? ` ${className}` : ''}`}
       data-layout="page"
       style={style}
     >

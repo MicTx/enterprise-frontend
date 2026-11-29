@@ -9,19 +9,18 @@ import {
   type RequestConfig,
   type RequestOptions,
   type RunTimeLayoutConfig,
-  SelectLang,
 } from '@umijs/max';
 import { message, notification } from 'antd';
 import React from 'react';
 import defaultSettings from '../config/defaultSettings';
 import ErrorBoundary from './components/ErrorBoundary';
 import OfflineBanner from './components/OfflineBanner';
-import SettingsDrawerHost from './components/SettingsDrawerHost';
+import PreferencesControls from './components/PreferencesControls';
 import ThemeProvider from './components/ThemeProvider';
 import { isMenuPathVisible, resolveNavView } from './nav/navViews';
 import Forbidden from './pages/403';
 import NotFound from './pages/404';
-import { type AppSettings, readSettings } from './theme/settings';
+import { readSettings } from './theme/settings';
 import { apiClient } from './utils/apiClient';
 import type { InitialState } from './utils/authGuard';
 import {
@@ -33,7 +32,7 @@ import {
 } from './utils/authRedirect';
 import { queryClient } from './utils/queryClient';
 
-// pro-components 布局文案（设置抽屉等）按 localStorage.umi_locale → window.g_locale
+// pro-components 布局文案按 localStorage.umi_locale → window.g_locale
 // → navigator.language 自行判语言，与应用 locale 真源脱节（无头环境会落 en-US）。
 // 启动时把 g_locale 钉到 umi 当前语言；切语言默认整页刷新后重新求值。
 declare global {
@@ -158,28 +157,26 @@ function filterMenusByNavView(
   });
 }
 
-// 布局运行时配置：settings 随 initialState（SettingDrawer 变更）响应；
+// 布局参数只来自 defaultSettings；用户偏好只覆盖主题。
 // 越权与未命中路由接例外页组件（深链可达，授权在后端）。
 export const layout: RunTimeLayoutConfig = ({ initialState }) => {
-  const settings: AppSettings = {
-    ...defaultSettings,
-    ...initialState?.settings,
-  };
   const role = initialState?.currentUser?.role;
   const navView = resolveNavView(role ? [role] : undefined);
   return {
-    ...settings,
+    ...defaultSettings,
+    navTheme: initialState?.settings?.navTheme ?? defaultSettings.navTheme,
     menuDataRender: (menuData) => filterMenusByNavView(menuData, navView),
+    // 偏好入口放在导航区：桌面侧栏底部与移动导航抽屉共用，不悬浮遮挡内容。
+    menuFooterRender: (props) => (
+      <PreferencesControls collapsed={!!props?.collapsed && !props?.isMobile} />
+    ),
     childrenRender: (dom) => (
       <>
         {/* OfflineBanner 在 provider 链内（rootContainer 层无 IntlProvider） */}
         <OfflineBanner />
         {dom}
-        <SettingsDrawerHost />
       </>
     ),
-    // 头部语言切换（umi locale 内置，随 localStorage umi_locale 持久化）
-    rightContentRender: () => <SelectLang />,
     unAccessible: <Forbidden />,
     noFound: <NotFound />,
   };

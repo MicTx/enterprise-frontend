@@ -69,6 +69,13 @@ describe('ProjectDetailDrawer', () => {
     ).toBeInTheDocument();
   });
 
+  it('记录不存在时展示明确的空态', async () => {
+    jest.mocked(getProject).mockRejectedValue({ response: { status: 404 } });
+    renderDrawer('p-008');
+    expect(await screen.findByText('项目已不存在')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^重\s?试$/ })).toBeNull();
+  });
+
   it('关闭过程不闪骨架屏：projectId 清空不应触发 pending 渲染', async () => {
     // 场景：详情已加载成功，用户点关闭 → 父级把 projectId 置 null。
     // 此刻 query 仍 enabled=false、data 保留；若 UI 分支按 isPending 渲染骨架，

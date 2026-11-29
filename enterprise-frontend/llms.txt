@@ -1,0 +1,29 @@
+# enterprise-frontend
+
+> 企业级前端规范与可运行模板，帮助用户尽快识别对象、执行正确操作并继续工作。
+
+先读 SKILL.md 判定任务与写入边界，再按四层取用相关章节。目标仓库的 token、路由、权限和请求真源优先于示例默认值。
+
+## Start Here
+
+- [SKILL.md](SKILL.md): 任务入口、适用范围、条件加载路由、禁令与交付检查。
+
+## 哲学层
+
+- [设计哲学与视觉语言](references/design-philosophy.md): 设计价值、降负担取舍、层级与表现技巧。
+
+## 方法论层
+
+- [页面设计推理](references/design-reasoning.md): 需求理解、页面形态、Layout/Cell、组件选型及设计产物。
+- [布局系统](references/layout-system.md): Layout → Cell → Card → content、配方与响应式滚动归属。
+
+## 执行层
+
+- [组件开发与复用](references/engineering.md#组件开发与复用): 基础与 Pro 组件的开发、接线与测试边界。
+- [模板](template/README.md): 可运行基座；项目列表、创建编辑与详情是组合示例。
+- [主题与 token](references/design-tokens.md): 视觉参数与语义状态的真源纪律。
+
+## 视觉验收层
+
+- [任务路径验收](references/visual-review.md#任务路径验收): 首屏、操作、反馈和恢复在真实浏览器中的证据。
+- [测试设计](references/testing-guide.md): 行为断言、用例形态与回归覆盖。

@@ -1,5 +1,4 @@
 import { act, render, screen } from '@testing-library/react';
-import defaultSettings from '../../config/defaultSettings';
 import { resetSettings, writeSettings } from '../theme/settings';
 import ThemeProvider from './ThemeProvider';
 
@@ -81,7 +80,7 @@ describe('ThemeProvider（rootContainer 层，订阅制偏好）', () => {
   it('设置变更（暗色）经订阅通道触达，不依赖 useModel', () => {
     render(<ThemeProvider>子树</ThemeProvider>);
     act(() => {
-      writeSettings({ ...defaultSettings, navTheme: 'realDark' });
+      writeSettings({ navTheme: 'realDark' });
     });
     expect(screen.getByText('子树')).toBeInTheDocument();
   });

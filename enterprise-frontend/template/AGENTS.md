@@ -101,12 +101,13 @@ grep -rn -e "<Tag" -e "<Badge" -e "subTitle=" -e "tooltip=" -e "description=" -e
 
 - 主题 token 真源：`src/theme/tokens.ts`（应用面 = `ThemeProvider`，随暗色偏好切
   algorithm）；不要在 `config.ts` 再配一份 theme。
-- 偏好持久化：`src/theme/settings.ts`（localStorage `my-admin.settings`，读时合并
-  默认值）。rootContainer 层组件不可用 useModel / FormattedMessage（模型与 Intl
+- 偏好持久化：`src/theme/settings.ts`（localStorage `my-admin.settings` 只存主题
+  `navTheme`；布局参数真源只在 `config/defaultSettings.ts`，用户偏好不能覆盖）。rootContainer 层组件不可用 useModel / FormattedMessage（模型与 Intl
   Provider 均在其内层）——偏好变更走 `subscribeSettings` 订阅通道。
 - 文案：全部走 `src/locales/`；组件内用 FormattedMessage（defaultMessage=中文兜底），
   IntlProvider 之外的层（`app.tsx` / `ErrorBoundary`）用 `getIntl().formatMessage`。
-  语言切换用 SelectLang。`app.tsx` 启动时按 `localStorage.umi_locale`（缺省 zh-CN）
+  暗色与语言入口在 `src/components/PreferencesControls.tsx`（ProLayout
+  `menuFooterRender`），不用悬浮设置抽屉与非聚焦的 SelectLang。`app.tsx` 启动时按 `localStorage.umi_locale`（缺省 zh-CN）
   把 `window.g_locale` 钉住（pro-components 布局文案自判语言）。
 
 ## 禁令速查（完整表见 skill `references/engineering.md`）

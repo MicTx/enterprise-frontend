@@ -24,9 +24,10 @@ npm run preview    # 预览构建产物
 - `src/components/ThemeProvider.tsx` — 主题应用面（token、暗色 algorithm、
   减动效偏好与 antd 文案 locale 同源接线）
 - `src/theme/motion.ts` — 系统减动效真源（`prefers-reduced-motion` 读取与订阅）
-- `src/theme/settings.ts` — 偏好持久化（localStorage `my-admin.settings`，
-  读时合并默认值，`subscribeSettings` 通知 rootContainer 层组件）
-- `src/components/SettingsDrawerHost.tsx` — 设置抽屉宿主（变更持久化并回写 initialState）
+- `src/theme/settings.ts` — 主题偏好持久化（localStorage `my-admin.settings` 只存
+  `navTheme`，旧版布局键读时忽略；`subscribeSettings` 通知 rootContainer 层组件）
+- `src/components/PreferencesControls.tsx` — 导航区偏好入口（暗色开关 + 语言切换，
+  侧栏底部与移动导航抽屉共用，可键盘操作）
 - `src/components/ErrorBoundary.tsx` — 渲染错误兜底（挂在 rootContainer 最外层）
 - `src/components/OfflineBanner.tsx` — 断网提示条（监听 online/offline 事件）
 - `config/defaultSettings.ts` — ProLayout 布局参数真源
@@ -45,6 +46,21 @@ npm run preview    # 预览构建产物
 - `src/tailwind.css` — Tailwind 入口（`app.tsx` import 后生效）
 - `src/pages/Home.tsx` — 形态示例（新页面先用 design-reasoning 推理再实现）
 - `mock/` — dev-only mock 端点（登录与项目域，不进构建产物）
+
+## 示例页面的设计与验收
+
+项目查看者在列表里按名称或负责人定位对象，直接从名称打开详情，关闭后接着处理当前检索结果。
+管理者在同一个列表新建、编辑和删除。表单保留未保存输入，删除确认默认聚焦取消。
+
+| 决策 | 模板落点 |
+| --- | --- |
+| 一项查询对应一份结果，工具与列表同区 | [Projects](src/pages/projects/Projects.tsx) 用 `rows=[1]`、`cols=[1]` 的唯一 Cell 和 `flush` Card，搜索与新建在卡头，滚动归表体 |
+| 让查看入口跟着对象 | [ProjectsTable](src/pages/projects/ProjectsTable.tsx) 用受控 `ProTable`，名称为可键盘触发的按钮。操作列只提供有权限的编辑、删除 |
+| 保持上下文 | [ProjectDetailDrawer](src/pages/projects/ProjectDetailDrawer.tsx) 以 `Drawer` 和 `Descriptions` 查看对象，[ProjectFormModal](src/pages/projects/ProjectFormModal.tsx) 用 `Modal` 和 `Form` 就地写入 |
+| 反馈与恢复 | 首屏骨架、空态分流、就地错误和重试，旧行占位时禁用操作。关闭详情归还触发焦点，触发元素失效时回到搜索 |
+
+用 `npm run e2e -- e2e/project-interactions.spec.ts e2e/smoke.spec.ts` 验证窄屏首屏可打开对象、
+Esc 返回仍保留查询和焦点、只读角色可查看，以及表单和危险操作的安全路径。
 
 ## 边界说明
 

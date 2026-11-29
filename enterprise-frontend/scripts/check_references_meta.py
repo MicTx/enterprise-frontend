@@ -12,18 +12,12 @@ ID 的字符串数组）、depends_on（依赖的其他 references 文件名数�
 2. 键集恰为四键且类型对：load_when 非空字符串；rule_ids / depends_on 为字符串数组且
    depends_on 条目须是目录内存在的其他 references 文件名；size_budget 为正整数；
 3. 体积预算：文件实际行数（含 frontmatter）≤ size_budget；
-4. 路由表对账：SKILL.md References 层表格每行目标文档存在于 references/ 且其
+4. 路由表对账：SKILL.md 方法论层「按工作面加载」每行目标文档存在于 references/ 且其
    load_when 非空；表格零行视为漂移；路由行触发列与该篇 load_when 归一化后做
    字符二元组覆盖率对账——load_when 的二元组被触发列覆盖不足 0.4 即 finding
    「load_when 与路由行语义不一致」，防止触发列与加载条件各说各话；
-5. 引用集合双向对账：SKILL.md 全文反引号引用的 references 文件集合 ==
-   references/ 目录 *.md 集合——SKILL 引用目录外文档、目录文档未被 SKILL 引用
-   （缺路由表行或正文引用）均 finding，退出 1。
-
-集合等式沿革：P6-R2 落地时 references/scenario-coverage.md 未入 SKILL 路由表，
-目录侧无法对齐，「目录文档未被引用」降级为 INFO（不影响退出码），升级路径记录在
-本检查器 docstring；P7 补齐该路由行后已于 P7 收紧为双向——任何一侧多/少都作为
-finding 报出差异文件并退出 1。
+5. 路由集合双向对账：每篇 references 文档恰有一行正式路由；正文提及不能替代路由。
+   路由或正文不得指向目录外的 references 文档。
 
 输出：默认人读逐条 FINDING + 计数 + 末行 RESULT；--json 输出
 {status, checked, route_rows, findings, infos}（infos 恒为空，字段保留兼容）。
@@ -164,18 +158,18 @@ def trigger_cell(row: str) -> str:
 
 
 def routing_rows(skill_text: str) -> list[tuple[str, str]]:
-    """References 层表格行 (行文本, 目标文件名)；仅取 `## References` 节内的表格行。"""
+    """读取方法论层的工作面路由，不把快捷路径计作正式路由。"""
     lines = skill_text.split("\n")
     start = None
     for i, line in enumerate(lines):
-        if re.match(r"##\s+References\s*$", line):
+        if line.strip() == "### 按工作面加载":
             start = i + 1
             break
     if start is None:
         return []
     rows: list[tuple[str, str]] = []
     for line in lines[start:]:
-        if re.match(r"#{1,2}\s", line):
+        if re.match(r"#{1,3}\s", line):
             break
         match = REF_PATH_RE.search(line) if line.startswith("|") else None
         if match:
@@ -219,8 +213,12 @@ def collect(root: Path):
     skill_text = skill_path.read_text(encoding="utf-8")
     rows = routing_rows(skill_text)
     if not rows:
-        findings.append(_finding("SKILL.md", "route_table", "References 层路由表零行（未找到指向 references/*.md 的表格行）"))
+        findings.append(_finding("SKILL.md", "route_table", "按工作面加载：路由表零行"))
+    seen = set()
     for line, target in rows:
+        if target in seen:
+            findings.append(_finding("SKILL.md", "route_table", f"路由表目标文档重复: references/{target}"))
+        seen.add(target)
         if target not in dir_files:
             findings.append(_finding("SKILL.md", "route_table", f"路由表目标文档不存在: references/{target}（行: {line}）"))
             continue
@@ -243,12 +241,12 @@ def collect(root: Path):
     for name in sorted(cited):
         if name not in dir_files:
             findings.append(_finding("SKILL.md", "cited_set", f"SKILL.md 引用了目录中不存在的文档: references/{name}"))
-    for name in sorted(set(dir_files) - cited):
+    for name in sorted(set(dir_files) - seen):
         findings.append(
             _finding(
                 f"references/{name}",
-                "cited_set",
-                "未被 SKILL.md 引用（SKILL 引用集合与目录集合不一致：缺路由表行或正文引用）",
+                "route_table",
+                "缺少 SKILL.md 路由表行",
             )
         )
     return findings, infos, len(dir_files), len(rows)

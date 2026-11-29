@@ -11,6 +11,6 @@ export interface CurrentUser {
 
 export interface InitialState {
   currentUser?: CurrentUser;
-  /** 运行时偏好（暗色/布局等）；持久化与读写见 src/theme/settings.ts */
+  /** 主题偏好；持久化与读写见 src/theme/settings.ts */
   settings?: AppSettings;
 }

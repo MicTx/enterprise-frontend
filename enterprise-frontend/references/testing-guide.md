@@ -1,7 +1,7 @@
 ---
 load_when: "测试编写与用例设计：四步接线第 4 步、回归锁定与测试评审"
 rule_ids: []
-depends_on: ["engineering.md","general-pages.md","data-layer.md","scenario-coverage.md","visual-review.md"]
+depends_on: ["engineering.md","general-pages.md","data-layer.md","visual-review.md"]
 size_budget: 96
 ---
 
@@ -76,7 +76,6 @@ SKILL.md 路由表「测试编写与用例设计」场景读本篇。典型触�
   [engineering](engineering.md#质量纪律)。
 - 四态承载语义 → [general-pages](general-pages.md#四态一致承载)。
 - 请求契约与状态归属 → [data-layer](data-layer.md)。
-- 场景 → 工作面映射 → [scenario-coverage](scenario-coverage.md)。
 - 截图像素级审查与复验证据协议 → [visual-review](visual-review.md)（条件加载）。
 
 ## 验证边界声明

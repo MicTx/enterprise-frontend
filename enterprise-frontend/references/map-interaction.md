@@ -61,7 +61,6 @@ size_budget: 84
 - 禁令（B5 第二引擎 / B6 资产同源 / B7 overlay 样式真源）→
   [engineering](engineering.md)（唯一真源）。
 - 高度链与地图 Card 承载 → [general-pages](general-pages.md)。
-- SKILL.md References 层路由表地图两行指向本篇与上半篇。
 
 ## 验证边界声明
 

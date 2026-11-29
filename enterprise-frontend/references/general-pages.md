@@ -31,13 +31,15 @@ size_budget: 250
 - **页头槽位废黜**：页面容器 ghost 模式 + `pageHeaderRender={false}` 常开；页面定位
   由菜单当前项与标签页标题承载，页内不再渲染大标题页头。全站默认，非逐页选择。
 - **内容壳锁定视口**：页面级滚动不存在；滚动归属 Card body / 表格体
-  （卡内滚 + `scroll={{y}}`）。内容壳占满内容区高度。
+  （卡内滚）。内容壳吃满布局内容区的剩余高度。
 - **页滚例外必须显式声明**：确需页面级滚动的页面（长表单 / 内容流 / 调试流）传
   `exception` 类别字符串（如 `'long-form' | 'content-flow' | 'debug-stream'`），
-  壳回到文档流；未声明的页滚视为违规，审查时直接判定。
-- **高度链**：布局 header 高 56；随包模板在 `template/src/global.less` 固化
-  `calc(100dvh - 56px)` 与之对齐（ProLayout 目标仓库可用 `heightLayoutHeader` token）；
-  嵌套区域等预算按同类 calc 链下探（如 `calc(100dvh - 190px)`）。不手写与高度链无关的零散高度值。
+  壳自身成为页面级滚动容器；未声明的页滚视为违规，审查时直接判定。
+- **高度链**：`#root` 100dvh → 布局外壳 100% → ProLayout 内容区（纵向 flex，已扣除
+  实际渲染的 Header）→ `PageShell` `flex: 1; min-height: 0`。桌面 side 布局无 Header、
+  移动端有 Header，壳不减固定 Header 高度；随包模板见 `template/src/global.less`。
+  卡内余高同样走 flex 链：flush Card 内表格的表体吃满余高并自身滚动，`scroll.y` 只
+  启用固定表头，不写 `calc(100dvh - Npx)` 这类按页面猜的高度。
 - **剩余高度填充**：内容区剩余高度由布局样式链与内容组件填充，不手写零散高度
   hack。
 - **模块页骨架 = 样式契约**：模块页目录/卡片骨架若以全局样式类契约实现，应落在样式源
@@ -51,11 +53,11 @@ size_budget: 250
 ProTable / Modal+Form / Descriptions / Empty / Alert 的选型遵循 layout-system 与
 下列 CRUD 惯例（目标仓库已有惯例时以其实际形态为准）：
 
-- **列表页 = ProTable（卡内滚）**：ProTable 承载表格列表，滚动归属表格体。
-- **编辑/创建页 = Modal + Form**：表单在路由弹层或页内 Modal 中以 antd Form 承载
-  （ProForm 为组件面可用项；选型跟随目标仓库既有惯例，不虚构组件使用）。
-- **详情页 = Descriptions（+ Drawer 承载）**：只读详情用 Descriptions 分区呈现，
-  抽屉/弹层承载。
+- **列表页**：服务端筛选、分页和行操作用受控 ProTable，表格体卡内滚。
+- **编辑/创建**：短任务用 Modal + Form。需要参照原任务时考虑 Drawer，独立长流程用页面。
+  复用领域字段或多步表单时按[组件选型](design-reasoning.md#卡片-内容组件选型)选取抽象层级。
+- **详情**：Descriptions 按字段职责分组。短时查看用 Drawer，长期处理用页面或主从布局，
+  根据用户返回后是否需要继续当前任务来确定承载方式。
 - **空态与警示**：列表/详情的空态用 Empty、运营警示用 Alert，不自制空态插画体系。
 
 ## 四态一致承载
@@ -134,7 +136,7 @@ ProTable / Modal+Form / Descriptions / Empty / Alert 的选型遵循 layout-syst
   空态能否让人读懂。读得懂就删。读不懂则**不补文字，重新设计布局**：调整分组与层级、
   字段顺序、控件形态、默认值，直到无字也读得懂；文字补丁不算修复。
 - **作用域**：只作用于本次新增或触碰的界面；存量页面不借机整页清洗，与 SKILL.md
-  Decision Rules 的最小完整变更一致。
+  方法论层的局部变更纪律一致。
 - **自查钩子**（候选清单，不判违规）：
   `grep -rn -e "<Tag" -e "<Badge" -e "subTitle=" -e "tooltip=" -e "description=" -e 'type="secondary"' <目标>`，
   逐处做一遍删除试读；保留的要说得出落在保留清单哪一条。
@@ -236,7 +238,7 @@ ProTable / Modal+Form / Descriptions / Empty / Alert 的选型遵循 layout-syst
 - 公开页面策略、转化结构、SEO 与上线清单 → [public-pages](public-pages.md)（条件加载）。
 - 截图像素级审查与 e2e 修改意见协议 → [visual-review](visual-review.md)（条件加载）。
 - 地图场景页面规范 → map-layers / map-interaction（条件加载）。
-- SKILL.md Workflow「首批必读」按工作面指定何时读本篇；纯文案小修不叠加视觉和动效。
+- SKILL.md 方法论层「首批必读」按工作面指定何时读本篇。
 
 ## 验证边界声明
 

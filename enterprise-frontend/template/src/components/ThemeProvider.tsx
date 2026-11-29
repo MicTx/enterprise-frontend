@@ -20,7 +20,7 @@ const MOTION_OFF = { token: { motion: false } } as const;
 /**
  * 主题应用面（唯一）：token 真源 + 随偏好切换 algorithm 与颜色套，并同步 antd
  * 组件文案 locale（内层 Provider 会覆盖框架层 ConfigProvider，locale 必须在此续接）。
- * 暗色判定 = 设置的 navTheme === 'realDark'（SettingDrawer 的暗色开关产物）。
+ * 暗色判定 = 主题偏好 navTheme === 'realDark'（导航区暗色开关写入）。
  * 颜色 token 亮/暗分两套（tokens.ts），暗色套以 darkAlgorithm 派生为基底、仅覆盖
  * 必要项——algorithm 与颜色套必须同源切换，否则亮色字面量会漏进暗色（旧证据包 F1）。
  * 本组件在 rootContainer 层（model Provider 之外），不能用 useModel；

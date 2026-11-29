@@ -1,8 +1,8 @@
 ---
-load_when: "截图像素级审查、视觉走查、视觉回归复验、e2e 修改意见，仅此时读；纯代码任务不读"
-rule_ids: ["GVR-RESPONSIVE-BASELINE"]
-depends_on: ["layout-system.md","design-tokens.md","general-pages.md","design-reasoning.md","engineering.md","testing-guide.md","scenario-coverage.md"]
-size_budget: 360
+load_when: "截图像素级审查、视觉走查、视觉回归复验、e2e 修改意见；新页面或任务入口与可见层级变更的视觉验收；纯代码任务不读"
+rule_ids: ["GVR-TASK-PATH", "GVR-RESPONSIVE-BASELINE"]
+depends_on: ["layout-system.md","design-tokens.md","general-pages.md","design-reasoning.md","engineering.md","testing-guide.md"]
+size_budget: 375
 ---
 
 # 截图视觉审查与 e2e 修改意见（visual-review）
@@ -14,9 +14,9 @@ size_budget: 360
 ## 用途与触发场景
 
 - **触发**：截图像素级审查、视觉走查、设计还原比对、视觉回归复验、页面截图
-  诊断、要求给出 e2e 修改意见的任务。中后台与公开页面任务均可叠加。
-- **条件加载**：本篇为条件叠加工作面，不改变四个核心场景主分类；纯代码任务
-  不读。命中时在常规场景判定（SKILL.md Workflow）之外额外读本篇。
+  诊断、e2e 修改意见；新页面落地，或变更主任务入口、承载形态、可见信息层级后的验收。两类页面均适用。
+- **条件加载**：命中上述工作面时读，纯代码任务跳过。只读方案说明怎样取证，
+  不把计划中的验证写成已完成。
 - **用户直接贴截图**：同样按本篇协议审；缺采集工具面时走 §发现记录与 e2e
   修改意见格式 的 `observation` 分支：允许只读图、图内定位、未知字段与
   `needs-evidence` 结论，不因工具缺失而跳过读图或编造量测值。
@@ -121,6 +121,22 @@ size_budget: 360
 配饰」检查——找出一个不服务主题的装饰并给出去除建议。标语 / 说明文字 / 次要
 标签类问题不在本篇重新裁决，直接走 [界面删减](general-pages.md#界面删减) 的
 删除试读与保留清单。
+
+## 任务路径验收
+
+对照[设计产物](design-reasoning.md#设计产物契约)选一条代表性主任务和受改动影响的例外；
+实现后必须走真实浏览器，取首屏、操作后与恢复状态，并核对有影响的窄屏、语言和主题。
+显式设计只定预期结果；源码自查、低风险改字与纯数据变更不因此强制截图。
+
+| 验什么 | 可交付证据 |
+| --- | --- |
+| 看得懂，找得到 | 首屏截图标出对象、状态与下一步；记录竞争入口或裁切/横滚变化，量测实际可见、对比度与目标尺寸 |
+| 做得对，回得来 | 按角色操作，记录 role + name 与请求结果；键盘可启动与关闭，恢复搜索、选择、滚动和焦点；必要时测失败与重试 |
+| 没有把代价移走 | 对照同场景前后（新建页对照设计预期）；说清哪次横滚、判断或重复输入被消除，同时确认可访问性、权限及现有行为不退化 |
+
+在证据包 `coverage` 登记路径对应页面、视口与状态，附运行断言结果供复核。截图证明
+终态，不证明流畅度；像素差与路径改善也不等于真人学习成本已实测。未跑、未覆盖和
+不稳定的证据分别标出，沿用下文证据级别，不为通过检查器放宽验收。
 
 ## 偏差判定
 
@@ -248,9 +264,7 @@ finding:
 - 形态 / 布局 / 组件组成的设计产物流程 → [design-reasoning](design-reasoning.md)。
 - 质量门、禁令、三方体验账与零破坏证据 → [engineering](engineering.md)。
 - 复验涉及的测试形态与断言纪律 → [testing-guide](testing-guide.md)。
-- 场景 → 工作面映射（视觉审查条件叠加行）→
-  [scenario-coverage](scenario-coverage.md)。
-- SKILL.md References 层路由表指向本篇（条件加载）。
+- 加载时机见 SKILL.md 方法论层。
 
 ## 审查证据包
 
@@ -331,20 +345,14 @@ file/route/theme/locale/sha256）；版本号只增不改，新版本建立后�
   `breakpoint`（`xl` / `lg` / `md` / `sm`）与 `viewport`（`<宽>x<高>`）。文件名
   形态 `<route>-<breakpoint>.png`，每个覆盖路由四档齐备且不重复；证据包截图由
   `scripts/visual_review_check.py` 校验路径、哈希、重试与 verdict。
-- **采集面**：`template/e2e/visual.spec.ts` 以 `VISUAL_RESPONSIVE=1` 开启响应式
-  采集；桌面 8 格与响应式格分开开关，避免默认全量 e2e 时长翻倍。窄屏就绪判定
-  只要求目标组件挂载与表头存在，表格首列可被横向滚动遮蔽，不以「首列可见」
-  误判页面未就绪。
+- **采集面**：按目标断点采真实页面，等待当前任务要求的数据与入口就绪。表格允许次要列
+  在表体内横滚；主对象和主入口须可见。模板用 `VISUAL_RESPONSIVE=1` 运行响应式采集。
 - **结构断言**：`breakpoint` 必须属于四档；`viewport` 必须与 PNG 实际尺寸一致
   （尺寸不符、字段缺失、断点未知均视为基线结构错误）；`environment` 与逐图
   sha256 仍按上节校验。实现真源同为 `scripts/visual_baseline_check.py`。
-- **工具即真源**：常驻自证命令
-  `python3 scripts/visual_baseline_check.py --manifest docs/visual-baselines/r1/manifest.json --validate-only`；
-  回归比对命令 `--baseline docs/visual-baselines/r1 --capture <复采目录>`。
-  人工不复述工具结论；自证 `RESULT: ok` / 比对 `RESULT: pass` 且退出码 0 才算响应式基线通过。
-- **门禁接线**：`scripts/gate.sh` 第 6 门与 CI python job 同源执行该自证命令；
-  `scripts/tests/test_responsive_baseline.py` 锁定路由 × 断点矩阵、PNG 尺寸、
-  自证 / 自比对与采集开关。真实采集复采证据见 `docs/visual-baselines/r1/CAPTURE.md`。
+- **校验**：`python3 <skill-root>/scripts/visual_baseline_check.py --manifest <当前 manifest> --validate-only`
+  只验文件及元数据。回归由 `--baseline <当前基线目录> --capture <同环境复采目录>` 判定，
+  历史归档不得用于当期回归。没有当前基线时，用运行证据核对设计，不报像素回归通过。
 
 ## 验证边界声明
 

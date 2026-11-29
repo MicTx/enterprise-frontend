@@ -95,6 +95,24 @@ describe('PageLayout / PageCell / PageCard', () => {
         </PageCell>,
       ),
     ).toThrow('每个 Cell 必须且只能承载一个 PageCard');
+    expect(() =>
+      render(
+        <PageCell>
+          说明文字
+          <PageCard content={<Content label="一" />} />
+        </PageCell>,
+      ),
+    ).toThrow('每个 Cell 必须且只能承载一个 PageCard');
+    expect(() =>
+      render(
+        <PageCell>
+          {/* biome-ignore lint/complexity/noUselessFragments: 验证 Fragment 包裹被拒绝 */}
+          <>
+            <PageCard content={<Content label="一" />} />
+          </>
+        </PageCell>,
+      ),
+    ).toThrow('每个 Cell 必须且只能承载一个 PageCard');
   });
 
   it('PageLayout 拒绝非 PageCell 直接子节点与错位 areas', () => {
@@ -107,6 +125,18 @@ describe('PageLayout / PageCell / PageCard', () => {
     ).toThrow('直接子节点只能是 PageCell');
     expect(() =>
       render(
+        <PageLayout rows={[1]} cols={[1]}>
+          {/* biome-ignore lint/complexity/noUselessFragments: 验证 Fragment 包裹被拒绝 */}
+          <>
+            <PageCell>
+              <PageCard content={<Content label="内容" />} />
+            </PageCell>
+          </>
+        </PageLayout>,
+      ),
+    ).toThrow('直接子节点只能是 PageCell');
+    expect(() =>
+      render(
         <PageLayout rows={['auto', 1]} cols={[1]} areas={[['only-one-row']]}>
           <PageCell>
             <PageCard content={<Content label="内容" />} />
@@ -114,6 +144,32 @@ describe('PageLayout / PageCell / PageCard', () => {
         </PageLayout>,
       ),
     ).toThrow('areas 必须是 rows × cols 的矩阵');
+  });
+
+  it('单列布局不收缩，保持行轨道吃满高度；多列按 collapse 收缩', () => {
+    const single = render(
+      <PageLayout rows={[1]} cols={[1]}>
+        <PageCell>
+          <PageCard content={<Content label="单列" />} />
+        </PageCell>
+      </PageLayout>,
+    );
+    expect(single.container.querySelector('[data-layout="page"]')).toHaveClass(
+      'page-layout--collapse-none',
+    );
+    const multi = render(
+      <PageLayout rows={[1]} cols={[2, 1]}>
+        <PageCell>
+          <PageCard content={<Content label="主" />} />
+        </PageCell>
+        <PageCell>
+          <PageCard content={<Content label="次" />} />
+        </PageCell>
+      </PageLayout>,
+    );
+    expect(multi.container.querySelector('[data-layout="page"]')).toHaveClass(
+      'page-layout--collapse-md',
+    );
   });
 
   it('PageCard content 为裸文本或原生元素时抛错', () => {

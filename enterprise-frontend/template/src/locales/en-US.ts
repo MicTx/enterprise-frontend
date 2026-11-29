@@ -4,6 +4,8 @@ export default {
   'menu.projects': 'Projects',
 
   'app.offline': 'Network disconnected. Please check your connection.',
+  'app.darkMode': 'Dark mode',
+  'app.language': 'Language',
   'app.request.failed': 'Operation failed. Please retry.',
   'app.request.failedTitle': 'Operation failed',
 
@@ -17,7 +19,6 @@ export default {
   'error.backHome': 'Back to home',
   'error.retry': 'Retry',
 
-  'home.cardTitle': 'Start',
   'home.viewProjects': 'View projects',
   'home.login.title': 'Sign in',
   'home.login.username': 'Username',
@@ -38,7 +39,6 @@ export default {
   'projects.column.actions': 'Actions',
   'projects.status.active': 'Active',
   'projects.status.archived': 'Archived',
-  'projects.action.detail': 'Detail',
   'projects.action.edit': 'Edit',
   'projects.action.remove': 'Delete',
   'projects.total': '{total} items in total',
@@ -64,6 +64,7 @@ export default {
   'projects.form.description': 'Description',
   'projects.detail.title': 'Project detail',
   'projects.detail.loadFailed': 'Failed to load the detail',
+  'projects.detail.notFound': 'Project no longer exists',
   'projects.detail.description': 'Description',
   'projects.removeConfirm.title': 'Delete project "{name}"?',
   'projects.removeConfirm.content': 'This cannot be undone.',

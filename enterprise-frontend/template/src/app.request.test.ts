@@ -11,7 +11,6 @@ import { hardNavigate } from './utils/authRedirect';
 // 桩的消息表直接 import locales 目录，不在测试内复写文案。
 jest.mock('@umijs/max', () => ({
   getIntl: jest.fn(),
-  SelectLang: () => null,
 }));
 
 jest.mock('./utils/authRedirect', () => ({

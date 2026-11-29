@@ -2,7 +2,7 @@
 load_when: "颜色、间距、字号、主题与样式方案选择"
 rule_ids: []
 depends_on: ["general-pages.md","public-pages.md","visual-review.md","engineering.md"]
-size_budget: 156
+size_budget: 164
 ---
 
 # 设计 token 与主题（design-tokens）
@@ -14,7 +14,7 @@ size_budget: 156
 
 选色、调间距、定控件尺寸、选样式方案、新建项目初始化主题时读本篇；禁用态视觉
 与四态承载的交叉见 [general-pages](general-pages.md)；「token 跟随真源」裁决规则
-的落地条目（裁决总表见 SKILL.md Decision Rules）。
+的落地条目见 SKILL.md 执行层。
 
 ## 基础 token 清单
 
@@ -69,8 +69,8 @@ Tag 状态文字取全局 colorSuccess（Tag 无 success 前景组件 token）�
 - layout `side`、siderWidth `240`、fixedHeader、fixSiderbar、contentWidth `Fluid`。
 - 菜单形态：type `group` + defaultOpenAll + autoClose `false`（分组标题不可点击、
   子项平铺）。
-- header 高 `56`；随包模板在 `template/src/global.less` 固化 `calc(100dvh - 56px)`，
-  ProLayout 目标仓库可用 `heightLayoutHeader` token 对齐——高度链细则见
+- header 高 `56`（移动端渲染）；内容壳不减固定 Header 高度，由 ProLayout 内容区
+  flex 链分配余高——高度链细则见
   [general-pages](general-pages.md) §布局骨架。
 - 菜单态 token：文字 `#475569`、选中文字 `#1677ff`、选中底 `rgba(22,119,255,0.12)`、
   hover 底 `rgba(22,119,255,0.08)`。
@@ -117,6 +117,10 @@ Tag 状态文字取全局 colorSuccess（Tag 无 success 前景组件 token）�
 规则：新样式先问归属层（动态？静态？全局骨架？），不层层叠加兜底；同一元素
 跨层覆盖要有注释讲明层级理由。
 
+**先定语义，再求值**：按容器、阅读、交互和反馈分配表面、字阶、间距与状态。主题从
+种子 token 由算法派生，单组件共性用组件 token，局部结构挂公开语义槽。采用上游
+设计语言时按目标已有 token 求值，同时验证实际亮暗背景和前景的对比度。
+
 ## 字体链纪律
 
 全局样式声明 @font-face 外部字体、而 token fontFamily 为系统字体栈——两处声明
@@ -140,13 +144,11 @@ Tag 状态文字取全局 colorSuccess（Tag 无 success 前景组件 token）�
 
 ## 交叉引用
 
-- 禁令与质量规则裁决 → SKILL.md Decision Rules（分层总表）。
 - 禁用态视觉与四态承载 → [general-pages](general-pages.md)。
 - 交互态与可访问基线 → [general-pages](general-pages.md#交互态与可访问基线)。
 - 公开页面动效与视觉方向 → [public-pages](public-pages.md#视觉方向)。
 - 截图审查的 token 对照与修复值真源纪律 → [visual-review](visual-review.md)（条件加载）。
 - 样式分层与质量门 → [engineering](engineering.md)。
-- SKILL.md References 层路由表指向本篇。
 
 ## 验证边界声明
 

@@ -1,7 +1,7 @@
 ---
 load_when: "公开落地页 / 营销页 / 活动页 / 定价对比页，仅此时读；中后台任务不读"
 rule_ids: []
-depends_on: ["layout-system.md","design-reasoning.md","general-pages.md","design-tokens.md","engineering.md","testing-guide.md","scenario-coverage.md"]
+depends_on: ["layout-system.md","design-reasoning.md","general-pages.md","design-tokens.md","engineering.md","testing-guide.md"]
 size_budget: 180
 ---
 
@@ -143,7 +143,6 @@ size_budget: 180
 - 颜色/字体/间距/圆角/动效 token 与真源跟随 → [design-tokens](design-tokens.md)。
 - 禁令、质量门、三方体验账 → [engineering](engineering.md)。
 - 测试与运行时证据 → [testing-guide](testing-guide.md)。
-- 场景叠加与自查钩子 → [scenario-coverage](scenario-coverage.md#公开页面条件叠加)。
 
 ## 验证边界声明
 

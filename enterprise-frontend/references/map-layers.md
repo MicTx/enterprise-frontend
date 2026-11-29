@@ -67,7 +67,6 @@ Layer 清理和排序：
 - 地图交互、告警与图例组件、资产同步、引擎唯一入口 →
   [map-interaction](map-interaction.md)（下半篇）。
 - 高度链与内容壳 → [general-pages](general-pages.md)。
-- SKILL.md References 层路由表地图行指向本篇（仅地图场景读）。
 
 ## 验证边界声明
 

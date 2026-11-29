@@ -5,6 +5,8 @@ export default {
   'menu.projects': '项目管理',
 
   'app.offline': '网络连接已断开，请检查网络',
+  'app.darkMode': '暗色模式',
+  'app.language': '语言',
   'app.request.failed': '操作失败，请重试',
   'app.request.failedTitle': '操作失败',
 
@@ -16,7 +18,6 @@ export default {
   'error.backHome': '返回首页',
   'error.retry': '重试',
 
-  'home.cardTitle': '开始',
   'home.viewProjects': '查看项目',
   'home.login.title': '登录',
   'home.login.username': '用户名',
@@ -37,7 +38,6 @@ export default {
   'projects.column.actions': '操作',
   'projects.status.active': '运行中',
   'projects.status.archived': '已归档',
-  'projects.action.detail': '详情',
   'projects.action.edit': '编辑',
   'projects.action.remove': '删除',
   'projects.total': '共 {total} 条',
@@ -61,6 +61,7 @@ export default {
   'projects.form.description': '描述',
   'projects.detail.title': '项目详情',
   'projects.detail.loadFailed': '详情加载失败',
+  'projects.detail.notFound': '项目已不存在',
   'projects.detail.description': '描述',
   'projects.removeConfirm.title': '删除项目「{name}」？',
   'projects.removeConfirm.content': '删除后不可恢复。',

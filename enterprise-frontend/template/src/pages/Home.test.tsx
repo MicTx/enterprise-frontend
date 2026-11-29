@@ -38,7 +38,7 @@ describe('Home', () => {
 
   it('无回跳目标的首页直接提供项目入口，不显示没有数据的误导文案', () => {
     renderHome();
-    expect(screen.getByText('开始')).toBeInTheDocument();
+    expect(screen.queryByText('开始')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '查看项目' })).toHaveAttribute(
       'href',
       '/projects',

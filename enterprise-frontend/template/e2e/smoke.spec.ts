@@ -61,21 +61,26 @@ test('新建项目提交后列表出现新行', async ({ page }) => {
   // mock 数据是 dev server 内存态、跨用例累积，用唯一名称避免歧义
   const name = `e2e 冒烟新建项目 ${Date.now()}`;
   await page.getByRole('button', { name: /新建项目/ }).click();
-  await page.getByLabel('项目名称').fill(name);
-  await page.getByLabel('负责人').fill('陈屿');
-  await page.getByRole('button', { name: /^保\s?存$/ }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('项目名称').fill(name);
+  await dialog.getByLabel('负责人').fill('陈屿');
+  await dialog.getByRole('button', { name: /^保\s?存$/ }).click();
   await expect(page.getByRole('cell', { name })).toBeVisible({
     timeout: 10_000,
   });
 });
 
-test('viewer 登录后无写权限（新建按钮不渲染）', async ({ page }) => {
+test('viewer 直接从名称查看详情，不显示写操作区', async ({ page }) => {
   await login(page, 'viewer', 'viewer123');
   await openProjects(page);
-  await expect(
-    page.getByRole('cell', { name: '长三角水体遥感监测' }),
-  ).toBeVisible();
+  const name = '长三角水体遥感监测';
+  const project = page.getByRole('button', { name });
+  await expect(project).toBeVisible();
   await expect(page.getByRole('button', { name: /新建项目/ })).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: '操作' })).toHaveCount(0);
+  await project.click();
+  const detail = page.getByRole('dialog', { name: '项目详情' });
+  await expect(detail.getByText(name, { exact: true })).toBeVisible();
 });
 
 test('未登录深链 /projects 被 401 收敛到登录弹层并带回跳', async ({ page }) => {
@@ -96,26 +101,122 @@ test('未登录深链 /projects 被 401 收敛到登录弹层并带回跳', asyn
   ).toBeVisible();
 });
 
-test('暗色偏好经设置抽屉持久化，刷新后仍生效', async ({ page }) => {
+test('暗色偏好经导航区开关持久化，刷新后仍生效', async ({ page }) => {
   await login(page, 'admin', 'admin123');
-  // 打开设置抽屉（悬浮齿轮），主题区「暗色风格」块（Tooltip 承载文字，类名语义化定位）
-  await page.locator('.ant-pro-setting-drawer-handle').click();
-  await page
-    .locator('.ant-pro-setting-drawer-block-checkbox-item-realDark')
-    .click();
-  const stored = await page.evaluate(() => {
-    const raw = localStorage.getItem('my-admin.settings');
-    return raw ? (JSON.parse(raw) as { navTheme?: string }) : null;
-  });
-  expect(stored?.navTheme).toBe('realDark');
-  // 刷新后偏好仍被读取（布局设置真源回放）
+  const toggle = page.getByRole('button', { name: '暗色模式' });
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  const stored = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('my-admin.settings') ?? 'null'),
+  );
+  // 只存主题：布局参数不进用户偏好
+  expect(stored).toEqual({ navTheme: 'realDark' });
   await page.reload();
   await expect(page.getByRole('link', { name: '项目管理' })).toBeVisible();
-  const after = await page.evaluate(() => {
-    const raw = localStorage.getItem('my-admin.settings');
-    return raw ? (JSON.parse(raw) as { navTheme?: string }) : null;
+  await expect(page.getByRole('button', { name: '暗色模式' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(
+    page.locator('.ant-setting-drawer-handle, .ant-pro-setting-drawer-handle'),
+  ).toHaveCount(0);
+});
+
+for (const viewport of [
+  { width: 1280, height: 560 },
+  { width: 390, height: 700 },
+]) {
+  test(`列表卡吃满内容区（${viewport.width}×${viewport.height}）：分页在首屏，表体滚动到末行`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await login(page, 'admin', 'admin123');
+    await page.goto('/projects');
+    await expect(
+      page.getByRole('cell', { name: '长三角水体遥感监测' }),
+    ).toBeVisible();
+    const metrics = await page.evaluate(() => {
+      const rect = (selector: string) =>
+        document.querySelector(selector)?.getBoundingClientRect();
+      const body = document.querySelector('.ant-table-body') as HTMLElement;
+      const scrollable = body.scrollHeight > body.clientHeight;
+      body.scrollTop = body.scrollHeight;
+      const rows = body.querySelectorAll('tr.ant-table-row');
+      const lastRow = rows[rows.length - 1].getBoundingClientRect();
+      return {
+        viewport: window.innerHeight,
+        docScroll: document.documentElement.scrollHeight - window.innerHeight,
+        card: rect('.page-card')?.bottom ?? 0,
+        pagination: rect('.ant-pagination')?.bottom ?? 0,
+        scrollable,
+        lastRowInside:
+          lastRow.bottom <= body.getBoundingClientRect().bottom + 1,
+        headerHeight: rect('.ant-table-header')?.height ?? 0,
+        headerCellHeight: rect('.ant-table-thead th')?.height ?? 0,
+      };
+    });
+    expect(metrics.docScroll).toBeLessThanOrEqual(0);
+    // 卡底贴近视口底：只留内容区内边距，不扣不存在的 Header 高度
+    expect(metrics.viewport - metrics.card).toBeLessThan(48);
+    expect(metrics.pagination).toBeLessThanOrEqual(metrics.card);
+    expect(metrics.pagination).toBeLessThanOrEqual(metrics.viewport);
+    expect(metrics.scrollable).toBe(true);
+    expect(metrics.lastRowInside).toBe(true);
+    // 固定表头保持完整高度，余高只由表体让出
+    expect(metrics.headerHeight).toBeGreaterThanOrEqual(
+      metrics.headerCellHeight - 1,
+    );
   });
-  expect(after?.navTheme).toBe('realDark');
+}
+
+test('语言切换只用键盘完成，按钮名称与可见文字一致', async ({ page }) => {
+  await login(page, 'admin', 'admin123');
+  const language = page.getByRole('button', { name: '简体中文' });
+  await expect(language).toHaveAttribute('aria-haspopup', 'menu');
+  await language.focus();
+  await page.keyboard.press('Enter');
+  await expect(language).toHaveAttribute('aria-expanded', 'true');
+  const english = page.getByRole('menuitem', { name: 'English' });
+  const chinese = page.getByRole('menuitem', { name: '简体中文' });
+  await expect(english).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(chinese).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(english).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Dark mode' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('umi_locale'))).toBe(
+    'en-US',
+  );
+});
+
+test('flush 卡的非表格主内容（地图宿主）吃满卡体余高', async ({ page }) => {
+  await login(page, 'admin', 'admin123');
+  const sizes = await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.innerHTML = `
+      <div class="ant-card page-card page-card--flush" style="height:20rem">
+        <div class="ant-card-body" style="padding:0;min-height:0;overflow:hidden">
+          <div class="ant-alert" style="height:2rem">提示</div>
+          <div class="ant-spin"><div class="ant-spin-container">
+            <div data-map style="height:100%"></div>
+          </div></div>
+        </div>
+      </div>`;
+    document.body.appendChild(host);
+    const height = (selector: string) =>
+      host.querySelector(selector)?.getBoundingClientRect().height ?? 0;
+    const result = {
+      body: height('.ant-card-body'),
+      alert: height('.ant-alert'),
+      map: height('[data-map]'),
+    };
+    host.remove();
+    return result;
+  });
+  expect(sizes.alert).toBeGreaterThan(0);
+  expect(sizes.map).toBeGreaterThanOrEqual(sizes.body - sizes.alert - 1);
 });
 
 test('404 路由兜底页可达', async ({ page }) => {
@@ -124,6 +225,15 @@ test('404 路由兜底页可达', async ({ page }) => {
   await page.goto('/definitely-missing-page');
   await expect(page.getByText('404')).toBeVisible();
   await expect(page.getByText('页面不存在或已被移动。')).toBeVisible();
+});
+
+test('短视口下 404 页可滚动到返回首页', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await login(page, 'admin', 'admin123');
+  await page.goto('/definitely-missing-page');
+  const back = page.getByRole('button', { name: /返回首页/ });
+  await back.focus();
+  await expect(back).toBeInViewport();
 });
 
 test.describe('全局滚动条样式', () => {
@@ -139,8 +249,8 @@ test.describe('全局滚动条样式', () => {
       const fixture = document.createElement('div');
       fixture.innerHTML = `
         <section aria-label="滚动测试区" tabindex="0"
-          style="position:fixed;top:16px;left:16px;width:240px;height:240px;overflow:auto;z-index:9999">
-          <div style="width:720px;height:720px">测试内容</div>
+          style="position:fixed;top:1rem;left:1rem;width:15rem;height:15rem;overflow:auto;z-index:9999">
+          <div style="width:45rem;height:45rem">测试内容</div>
         </section>
         <div data-testid="virtual-scrollbar" class="ant-select-dropdown-list-scrollbar"></div>`;
       document.body.append(fixture);

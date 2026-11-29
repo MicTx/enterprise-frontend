@@ -4,6 +4,7 @@ import { Alert, Button, Empty, Spin, Tag } from 'antd';
 import dayjs from 'dayjs';
 import { createContext, memo, useCallback, useContext, useMemo } from 'react';
 import type { Project } from '@/services/projects';
+import styles from './Projects.module.less';
 
 const STATUS_COLOR: Record<Project['status'], string | undefined> = {
   active: 'success',
@@ -11,7 +12,8 @@ const STATUS_COLOR: Record<Project['status'], string | undefined> = {
 };
 
 // 常量外提：scroll 对象在模块级只建一次，memo 期引用稳定。
-const TABLE_SCROLL = { x: 'max-content', y: 'calc(100dvh - 360px)' } as const;
+// y 只启用固定表头；表体高度由 flush Card 的 flex 链给定（global.less）。
+const TABLE_SCROLL = { x: 'max-content', y: '100%' } as const;
 
 export interface ProjectsTableProps {
   /** 当前页行数据；空数组占位由 React Query/上次快照保证语义稳定。 */
@@ -31,7 +33,7 @@ export interface ProjectsTableProps {
   pageSize: number;
   total: number;
   onPageChange: (next: number, size: number) => void;
-  onShowDetail: (id: string) => void;
+  onShowDetail: (id: string, trigger: HTMLElement) => void;
   onEdit: (record: Project) => void;
   onRequestDelete: (record: Project) => void;
 }
@@ -42,14 +44,13 @@ export interface ProjectsTableProps {
  * 锁行只改这个 value、不进 columns——读到它的行操作按钮据此重渲染并带上
  * 真实 `disabled`（指针 / 键盘 / 无障碍树一致），表格其余部分不受牵动。
  */
-interface RowActionsContextValue {
+interface RowActionsContextValue
+  extends Pick<
+    ProjectsTableProps,
+    'onShowDetail' | 'onEdit' | 'onRequestDelete'
+  > {
   /** 占位或快照回放期间锁定：行操作真实 disabled。 */
   locked: boolean;
-  /** 写操作权限（详情恒可读）。 */
-  canManage: boolean;
-  onShowDetail: (id: string) => void;
-  onEdit: (record: Project) => void;
-  onRequestDelete: (record: Project) => void;
 }
 
 const RowActionsContext = createContext<RowActionsContextValue | null>(null);
@@ -75,57 +76,64 @@ const ROW_ACTIONS_STYLE = {
   gap: 8,
 } as const;
 
-/** 行操作：真按钮（键盘可达、a11y 合规，不用无 href 的 a 伪链接）。 */
-function ProjectRowActions({ record }: { record: Project }) {
+function useRowActions() {
   const actions = useContext(RowActionsContext);
   if (!actions) {
-    throw new Error('ProjectRowActions 必须渲染在 ProjectsTable 内部');
+    throw new Error('项目行操作必须渲染在 ProjectsTable 内部');
   }
-  const { locked, canManage, onShowDetail, onEdit, onRequestDelete } = actions;
+  return actions;
+}
+
+function ProjectNameButton({ record }: { record: Project }) {
+  const { locked, onShowDetail } = useRowActions();
+  return (
+    <Button
+      type="text"
+      size="small"
+      aria-haspopup="dialog"
+      className={styles.projectName}
+      classNames={{ content: styles.projectNameText }}
+      disabled={locked}
+      onClick={(event) => onShowDetail(record.id, event.currentTarget)}
+    >
+      {record.name}
+    </Button>
+  );
+}
+
+/** 行操作：真按钮（键盘可达、a11y 合规，不用无 href 的 a 伪链接）。 */
+function ProjectRowActions({ record }: { record: Project }) {
+  const { locked, onEdit, onRequestDelete } = useRowActions();
   return (
     <div style={ROW_ACTIONS_STYLE}>
       <Button
         type="link"
         size="small"
         disabled={locked}
-        onClick={() => onShowDetail(record.id)}
+        onClick={() => onEdit(record)}
       >
-        <FormattedMessage id="projects.action.detail" defaultMessage="详情" />
+        <FormattedMessage id="projects.action.edit" defaultMessage="编辑" />
       </Button>
-      {canManage ? (
-        <>
-          <Button
-            type="link"
-            size="small"
-            disabled={locked}
-            onClick={() => onEdit(record)}
-          >
-            <FormattedMessage id="projects.action.edit" defaultMessage="编辑" />
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            danger
-            disabled={locked}
-            onClick={() => onRequestDelete(record)}
-          >
-            <FormattedMessage
-              id="projects.action.remove"
-              defaultMessage="删除"
-            />
-          </Button>
-        </>
-      ) : null}
+      <Button
+        type="link"
+        size="small"
+        danger
+        disabled={locked}
+        onClick={() => onRequestDelete(record)}
+      >
+        <FormattedMessage id="projects.action.remove" defaultMessage="删除" />
+      </Button>
     </div>
   );
 }
 
 // 模块级常量列：不含随渲染变化的闭包，引用恒定。
-const COLUMNS: ProColumns<Project>[] = [
+const READ_COLUMNS: ProColumns<Project>[] = [
   {
     title: <FormattedMessage id="projects.column.name" defaultMessage="名称" />,
     dataIndex: 'name',
-    ellipsis: true,
+    shouldCellUpdate: updateWhenRecordChanges,
+    render: (_, record) => <ProjectNameButton record={record} />,
   },
   {
     title: (
@@ -162,15 +170,16 @@ const COLUMNS: ProColumns<Project>[] = [
     shouldCellUpdate: updateWhenRecordChanges,
     render: (_, record) => dayjs(record.updatedAt).format('YYYY-MM-DD HH:mm'),
   },
+];
+
+const MANAGE_COLUMNS: ProColumns<Project>[] = [
+  ...READ_COLUMNS,
   {
     title: (
       <FormattedMessage id="projects.column.actions" defaultMessage="操作" />
     ),
     valueType: 'option',
-    // 160 曾在 en-US 下裁切「Delete」（旧证据包 F2：scrollWidth 172 >
-    // clientWidth 160）；按实测三按钮需 172 像素，向上取 8 的间距刻度得
-    // 176，双语均不裁切。
-    width: 176,
+    width: 120,
     shouldCellUpdate: updateWhenRecordChanges,
     render: (_, record) => <ProjectRowActions record={record} />,
   },
@@ -207,12 +216,11 @@ function ProjectsTableImpl({
   const rowActions = useMemo<RowActionsContextValue>(
     () => ({
       locked: rowsLocked,
-      canManage,
       onShowDetail,
       onEdit,
       onRequestDelete,
     }),
-    [rowsLocked, canManage, onShowDetail, onEdit, onRequestDelete],
+    [rowsLocked, onShowDetail, onEdit, onRequestDelete],
   );
 
   const pagination = useMemo(
@@ -280,10 +288,11 @@ function ProjectsTableImpl({
     () => (
       <ProTable<Project>
         rowKey="id"
-        columns={COLUMNS}
+        columns={canManage ? MANAGE_COLUMNS : READ_COLUMNS}
         dataSource={rows}
         // 行内按钮已有独立反馈；不让表格因每次跨行 hover 重画整行。
         rowHoverable={false}
+        cardProps={false}
         search={false}
         options={false}
         pagination={pagination}
@@ -291,7 +300,7 @@ function ProjectsTableImpl({
         scroll={TABLE_SCROLL}
       />
     ),
-    [rows, pagination, emptyLocale],
+    [rows, pagination, emptyLocale, canManage],
   );
 
   return (

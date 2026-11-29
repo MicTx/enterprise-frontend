@@ -1,32 +1,37 @@
-import type { ProLayoutProps } from '@ant-design/pro-components';
-import defaultSettings from '../../config/defaultSettings';
+// 用户偏好只有主题；布局参数的真源是 config/defaultSettings.ts，不随用户存储漂移。
+// 旧版本整份 ProLayout 设置写在同一键下：读取时只认 navTheme，其余键忽略。
+export interface AppSettings {
+  navTheme: 'light' | 'realDark';
+}
 
-// 运行时偏好：ProLayout settings 整体持久化（localStorage 命名空间键），
-// 读时与默认值合并——新增偏好字段自动获得默认值，无需版本迁移。
-export type AppSettings = ProLayoutProps & { title?: string };
+const DEFAULT_SETTINGS: AppSettings = { navTheme: 'light' };
 
 const STORAGE_KEY = 'my-admin.settings';
 
 export function readSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...defaultSettings };
-    return { ...defaultSettings, ...(JSON.parse(raw) as Partial<AppSettings>) };
+    const stored = raw
+      ? (JSON.parse(raw) as Partial<AppSettings> | null)
+      : null;
+    return stored?.navTheme === 'realDark'
+      ? { navTheme: 'realDark' }
+      : { ...DEFAULT_SETTINGS };
   } catch {
     // 损坏数据回落默认值，不阻塞应用启动
-    return { ...defaultSettings };
+    return { ...DEFAULT_SETTINGS };
   }
 }
 
-export function writeSettings(next: AppSettings): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+export function writeSettings({ navTheme }: AppSettings): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ navTheme }));
   emitChange();
 }
 
 export function resetSettings(): AppSettings {
   localStorage.removeItem(STORAGE_KEY);
   emitChange();
-  return { ...defaultSettings };
+  return { ...DEFAULT_SETTINGS };
 }
 
 // 变更订阅：rootContainer 层组件（ThemeProvider）不能用 useModel——它们渲染在

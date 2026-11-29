@@ -1,5 +1,29 @@
+.searchInput::placeholder {
+  color: var(--ant-color-text-secondary);
+}
+
+.projectName {
+  justify-content: flex-start;
+  min-inline-size: var(--ant-control-height-sm);
+  max-inline-size: 100%;
+  min-block-size: var(--ant-control-height-sm);
+  height: auto;
+  padding-inline: 0;
+  text-align: start;
+}
+
+.projectNameText {
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  white-space: normal;
+}
+
 /* Keep the title and the primary action readable at the layout system's sm breakpoint. */
 @media (max-width: 767px) {
+  .projectName {
+    max-inline-size: min(100%, 24ch);
+  }
+
   .projectList :global(.ant-card-head-wrapper) {
     flex-wrap: wrap;
     row-gap: var(--ant-margin-xs);

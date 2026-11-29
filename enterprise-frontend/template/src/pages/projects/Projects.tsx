@@ -6,7 +6,15 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { Access, FormattedMessage, useAccess, useIntl } from '@umijs/max';
-import { Alert, Button, Input, Modal, Skeleton, Space } from 'antd';
+import {
+  Alert,
+  Button,
+  Input,
+  type InputRef,
+  Modal,
+  Skeleton,
+  Space,
+} from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PageLayout, { PageCard, PageCell } from '@/components/PageLayout';
 import PageShell from '@/components/PageShell';
@@ -42,6 +50,10 @@ export default function Projects() {
   const access = useAccess();
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const searchLabel = intl.formatMessage({
+    id: 'projects.searchPlaceholder',
+    defaultMessage: '搜索名称/负责人',
+  });
   const [keyword, setKeyword] = useState('');
   const [current, setCurrent] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -49,6 +61,8 @@ export default function Projects() {
   const [editing, setEditing] = useState<Project | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+  const searchRef = useRef<InputRef | null>(null);
+  const detailTriggerRef = useRef<HTMLElement | null>(null);
   const deleteCancelBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const listParams = { current, pageSize, keyword: keyword || undefined };
@@ -97,9 +111,21 @@ export default function Projects() {
     setPageSize(size);
   }, []);
 
-  const handleShowDetail = useCallback((id: string) => {
+  const handleShowDetail = useCallback((id: string, trigger: HTMLElement) => {
+    detailTriggerRef.current = trigger;
     setDetailId(id);
   }, []);
+
+  useEffect(() => {
+    const trigger = detailTriggerRef.current;
+    if (detailId !== null || !trigger) return;
+    detailTriggerRef.current = null;
+    if (trigger.isConnected && !trigger.matches(':disabled')) {
+      trigger.focus({ preventScroll: true });
+    } else {
+      searchRef.current?.focus({ preventScroll: true });
+    }
+  }, [detailId]);
 
   const handleEdit = useCallback((record: Project) => {
     setEditing(record);
@@ -131,10 +157,10 @@ export default function Projects() {
             extra={
               <Space wrap>
                 <Input.Search
-                  placeholder={intl.formatMessage({
-                    id: 'projects.searchPlaceholder',
-                    defaultMessage: '搜索名称/负责人',
-                  })}
+                  ref={searchRef}
+                  aria-label={searchLabel}
+                  placeholder={searchLabel}
+                  classNames={{ input: styles.searchInput }}
                   allowClear
                   style={{ width: 220, maxWidth: '100%' }}
                   onSearch={(value) => {

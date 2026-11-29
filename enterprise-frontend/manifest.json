@@ -8,6 +8,7 @@
   },
   "runtime": [
     "SKILL.md",
+    "llms.txt",
     "AGENTS.md",
     "THIRD_PARTY_NOTICES.md",
     "references",
@@ -16,7 +17,6 @@
     "scripts/ban_rules.json",
     "scripts/visual_review_check.py",
     "scripts/visual_baseline_check.py",
-    "docs/visual-baselines",
     "scripts/rule_registry.json",
     "scripts/rule_coverage.py",
     "scripts/check_references_meta.py",

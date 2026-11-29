@@ -170,7 +170,7 @@ describe('Projects 列表页', () => {
       .mockResolvedValueOnce({ list: [], total: 0 });
     renderProjects();
     await screen.findByText(fixture.name);
-    const input = screen.getByPlaceholderText('搜索名称/负责人');
+    const input = screen.getByRole('searchbox', { name: '搜索名称/负责人' });
     fireEvent.change(input, { target: { value: '没有这个项目' } });
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 13 });
     expect(await screen.findByText('没有匹配的项目')).toBeInTheDocument();
@@ -199,7 +199,7 @@ describe('Projects 列表页', () => {
       expect(screen.getByRole('button', { name: /^编\s?辑$/ })).toBeDisabled(),
     );
     expect(screen.getByRole('button', { name: /^删\s?除$/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /^详\s?情$/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: fixture.name })).toBeDisabled();
     // 回包到达后恢复可点
     resolvePage2?.({ list: [{ ...fixture, id: 'p-011' }], total: 12 });
     await waitFor(() =>
@@ -218,7 +218,8 @@ describe('Projects 列表页', () => {
       screen.queryByRole('button', { name: /新建项目/ }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/^删\s?除$/)).not.toBeInTheDocument();
-    expect(screen.getByText(/^详\s?情$/)).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: '操作' })).toBeNull();
+    expect(screen.getByRole('button', { name: fixture.name })).toBeEnabled();
   });
 
   it('新建弹层打开后提交创建服务', async () => {
@@ -339,7 +340,7 @@ describe('Projects 列表页', () => {
       const baselineCalls = formatSpy.mock.calls.length;
       // 打开详情抽屉 → 只允许抽屉自身的 format（≤+1），列表 10 行 cell
       // render 不得重跑。
-      fireEvent.click(screen.getAllByRole('button', { name: /^详\s?情$/ })[0]);
+      fireEvent.click(screen.getByRole('button', { name: /^项目 1$/ }));
       await screen.findByRole('dialog');
       // 等详情数据落位（drawer 自身 format 至多 +1）。
       await waitFor(() => expect(getProject).toHaveBeenCalled());
@@ -422,14 +423,14 @@ describe('Projects 列表页', () => {
         active: messageRendersOf('projects.status.active'),
         archived: messageRendersOf('projects.status.archived'),
       };
-      const input = screen.getByPlaceholderText('搜索名称/负责人');
+      const input = screen.getByRole('searchbox', { name: '搜索名称/负责人' });
       fireEvent.change(input, { target: { value: '项目' } });
       fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 13 });
 
       // 锁行已提交：旧行仍在、行操作全部带真实 disabled。
       const editButtons = screen.getAllByRole('button', { name: /^编\s?辑$/ });
       const detailButtons = screen.getAllByRole('button', {
-        name: /^详\s?情$/,
+        name: /^项目 \d+$/,
       });
       const removeButtons = screen.getAllByRole('button', {
         name: /^删\s?除$/,

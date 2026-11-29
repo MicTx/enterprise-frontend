@@ -1,6 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { FormattedMessage } from '@umijs/max';
-import { Alert, Button, Descriptions, Drawer, Skeleton, Tag } from 'antd';
+import { type AxiosError, FormattedMessage } from '@umijs/max';
+import {
+  Alert,
+  Button,
+  Descriptions,
+  Drawer,
+  Empty,
+  Skeleton,
+  Tag,
+} from 'antd';
 import dayjs from 'dayjs';
 import { memo, useEffect, useRef } from 'react';
 import { getProject, type Project } from '@/services/projects';
@@ -13,7 +21,7 @@ const STATUS_COLOR: Record<Project['status'], string | undefined> = {
 
 /**
  * 项目详情抽屉：Descriptions 分区只读（general-pages §CRUD 模式）。
- * 数据区块四态自承载：加载 Skeleton、错误 Alert+重试、空态（不打开）、内容即成功态。
+ * 数据区块承载加载、空态和错误。请求只在抽屉打开时启用。
  *
  * 关闭契约（experience-motion §3）：projectId 清空表示开始关闭。此刻必须
  * 保住最后一次内容渲染，不能因 query 状态翻转回 pending 而闪骨架；
@@ -36,7 +44,14 @@ function ProjectDetailDrawer({ projectId, onClose }: ProjectDetailDrawerProps) {
   const displayedId = projectId ?? lastOpenedId.current;
   const query = useQuery({
     queryKey: queryKeys.project(displayedId ?? ''),
-    queryFn: () => getProject(displayedId as string),
+    queryFn: async () => {
+      try {
+        return await getProject(displayedId as string);
+      } catch (error) {
+        if ((error as AxiosError | null)?.response?.status === 404) return null;
+        throw error;
+      }
+    },
     enabled: !!projectId,
   });
   const { data: project, isError, isPending } = query;
@@ -45,6 +60,7 @@ function ProjectDetailDrawer({ projectId, onClose }: ProjectDetailDrawerProps) {
     <Drawer
       open={!!projectId}
       onClose={onClose}
+      focusable={{ focusTriggerAfterClose: false }}
       title={
         <FormattedMessage
           id="projects.detail.title"
@@ -55,6 +71,17 @@ function ProjectDetailDrawer({ projectId, onClose }: ProjectDetailDrawerProps) {
       destroyOnHidden
     >
       {isPending && <Skeleton active paragraph={{ rows: 6 }} />}
+      {!isError && project === null && (
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={
+            <FormattedMessage
+              id="projects.detail.notFound"
+              defaultMessage="项目已不存在"
+            />
+          }
+        />
+      )}
       {isError && (
         <Alert
           type="error"

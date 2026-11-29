@@ -6,7 +6,7 @@ import PageShell from '@/components/PageShell';
 export default function NotFound() {
   const navigate = useNavigate();
   return (
-    <PageShell>
+    <PageShell exception="content-flow">
       <Result
         status="404"
         title="404"

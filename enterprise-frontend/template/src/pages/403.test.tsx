@@ -26,4 +26,11 @@ describe('403 例外页', () => {
     fireEvent.click(screen.getByRole('button', { name: /返回首页/ }));
     expect(mockNavigate).toHaveBeenCalledWith('/');
   });
+
+  it('全页结果声明页面级滚动', () => {
+    const { container } = render(<Forbidden />);
+    expect(container.querySelector('.page-shell')).toHaveClass(
+      'page-shell--exception',
+    );
+  });
 });

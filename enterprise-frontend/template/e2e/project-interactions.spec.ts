@@ -156,8 +156,7 @@ test('保存进行中重复点击只提交一次', async ({ page }) => {
 test('详情抽屉关闭过程不闪骨架', async ({ page }) => {
   await login(page, 'admin', 'admin123');
   await openProjects(page);
-  const row = page.getByRole('row', { name: /长三角水体遥感监测/ });
-  await row.getByRole('button', { name: /^详\s?情$/ }).click();
+  await page.getByRole('button', { name: '长三角水体遥感监测' }).click();
   const drawer = page.locator('.ant-drawer');
   await expect(drawer).toBeVisible();
   await expect(drawer.getByText('长三角水体遥感监测')).toBeVisible();
@@ -168,10 +167,38 @@ test('详情抽屉关闭过程不闪骨架', async ({ page }) => {
   await expect(drawer).not.toBeVisible();
 });
 
+test('窄屏从名称打开详情无需横滚，返回保留检索和焦点', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await login(page, 'admin', 'admin123');
+  await page.getByRole('link', { name: '查看项目' }).click({ timeout: 10_000 });
+  const name = '海岸带侵蚀监测';
+  const project = page.getByRole('button', { name, exact: true });
+  await expect(project).toBeInViewport({ ratio: 1 });
+
+  const search = page.getByRole('searchbox', { name: '搜索名称/负责人' });
+  await search.fill('海岸带');
+  await search.press('Enter');
+  await expect(
+    page.getByRole('button', { name: '长三角水体遥感监测' }),
+  ).toHaveCount(0);
+  await expect(project).toBeInViewport({ ratio: 1 });
+  await project.press('Enter');
+
+  const detail = page.getByRole('dialog', { name: '项目详情' });
+  await expect(detail.getByText(name, { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(detail).toBeHidden();
+  await expect(project).toBeFocused();
+  await expect(search).toHaveValue('海岸带');
+  await expect(
+    page.getByRole('button', { name: '长三角水体遥感监测' }),
+  ).toHaveCount(0);
+});
+
 test('中文输入法选词回车不触发搜索', async ({ page }) => {
   await login(page, 'admin', 'admin123');
   await openProjects(page);
-  const searchInput = page.getByPlaceholder('搜索名称/负责人');
+  const searchInput = page.getByRole('searchbox', { name: '搜索名称/负责人' });
   await expect(
     page.getByRole('cell', { name: '长三角水体遥感监测' }),
   ).toBeVisible();

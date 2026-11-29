@@ -308,8 +308,7 @@ const RESPONSIVE_ROUTES = ROUTES.filter(
   (route) => route.file === 'home' || route.file === 'projects',
 );
 
-// 响应式就绪判定：窄屏下表格首列可被横向滚动遮蔽（visible 判 false），改用
-// 「挂载 + 表头存在」判定；sm 断点由列裁剪/横向滚动承载，不要求首列在视口内。
+// 响应式就绪判定：首列（名称）在横向滚动起点可见，即数据行已真实渲染进视口。
 function responsiveReady(route: RouteCase, page: Page) {
   if (route.file !== 'projects') {
     return route.ready(page);
@@ -319,11 +318,8 @@ function responsiveReady(route: RouteCase, page: Page) {
       page.getByRole('button', { name: /新建项目|New project/ }),
     ).toBeVisible({ timeout: READY_TIMEOUT });
     await expect(
-      page
-        .locator('.ant-table-thead')
-        .getByText(/名称|Name/)
-        .first(),
-    ).toBeAttached({ timeout: READY_TIMEOUT });
+      page.getByRole('button', { name: '长三角水体遥感监测' }),
+    ).toBeVisible({ timeout: READY_TIMEOUT });
   })();
 }
 

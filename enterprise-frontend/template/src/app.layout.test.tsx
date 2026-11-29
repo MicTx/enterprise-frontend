@@ -27,10 +27,11 @@ describe('布局运行时配置', () => {
   });
 
   it('initialState.settings 覆盖默认（暗色）', () => {
-    const config = callLayout({
-      settings: { ...defaultSettings, navTheme: 'realDark' },
-    });
+    const config = callLayout({ settings: { navTheme: 'realDark' } });
     expect(config.navTheme).toBe('realDark');
+    expect(config.layout).toBe(defaultSettings.layout);
+    expect(config.siderWidth).toBe(defaultSettings.siderWidth);
+    expect(typeof config.menuFooterRender).toBe('function');
   });
 
   it('越权与未命中路由接例外页', () => {

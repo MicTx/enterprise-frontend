@@ -30,9 +30,6 @@ export default function Home() {
       <PageLayout rows={[1]} cols={[1]} fill={false}>
         <PageCell>
           <PageCard
-            title={
-              <FormattedMessage id="home.cardTitle" defaultMessage="开始" />
-            }
             content={
               <Button type="primary" href="/projects" disabled={loginOpen}>
                 <FormattedMessage

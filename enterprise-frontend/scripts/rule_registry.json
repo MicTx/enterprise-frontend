@@ -269,15 +269,23 @@
       "doc_anchor": "references/visual-review.md#基线回归机制"
     },
     {
+      "id": "GVR-TASK-PATH",
+      "summary": "新页面落地或可见任务路径变更须验证角色、首屏入口、操作结果与恢复，按需覆盖窄屏、主题、语言和例外状态；截图与交互证据同时对照设计预期",
+      "level": "hard",
+      "enforcement": "manual",
+      "since": "unreleased",
+      "doc_anchor": "references/visual-review.md#任务路径验收",
+      "test": "template/e2e/project-interactions.spec.ts"
+    },
+    {
       "id": "GVR-RESPONSIVE-BASELINE",
-      "summary": "响应式截图基线必须按 docs/visual-baselines/<version>/ + manifest.json 登记（逐图 breakpoint/viewport），由 template/e2e/visual.spec.ts VISUAL_RESPONSIVE=1 采集；结构与视口尺寸由 visual_baseline_check.py --validate-only 校验，基线自比对须 RESULT: pass",
+      "summary": "响应式截图基线必须按 docs/visual-baselines/<version>/ + manifest.json 登记（逐图 breakpoint/viewport），由 template/e2e/visual.spec.ts VISUAL_RESPONSIVE=1 采集当前页面；结构与视口尺寸由 visual_baseline_check.py --validate-only 校验，历史归档不作当期回归基线",
       "level": "hard",
       "enforcement": "test",
       "since": "1.7.0",
       "doc_anchor": "references/visual-review.md#响应式基线结构断言",
       "checker": "scripts/visual_baseline_check.py",
-      "fixture": "docs/visual-baselines/r1",
-      "test": "scripts/tests/test_responsive_baseline.py"
+      "test": "scripts/tests/test_visual_baseline_check.py"
     }
   ]
 }

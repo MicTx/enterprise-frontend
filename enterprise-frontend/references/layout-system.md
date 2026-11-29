@@ -88,9 +88,9 @@ PageShell（视口壳：锁视口，不承担分区）
   且每个矩阵区域恰好被一个 Cell 使用。
 - 未传 `areas` 且未写坐标时按 DOM 顺序自动排布；传 `areas` 时每个 Cell 必须给 `area`，缺失即抛错。
 - `span` 可给出响应式跨列：`{ base: 3, lg: 3, md: 6, xs: 12 }`；未给的档位继承
-  上一档。跨列总和在每一档不得超过该档列数；`xl` 档在随包模板只写变量未被消费（见 §响应式规则）。
-- 运行时校验：`PageCell` 的元素子节点必须恰好为一个 `PageCard`；文本 / 数字等非元素
-  子节点不参与计数与拦截（审查仍视为违规），违反时直接抛错。
+  上一档。`base` 即 ≥ 1200px（xl 区间）的跨列数。跨列总和在每一档不得超过该档列数。
+- 运行时校验：`PageCell` 的子节点必须恰好为一个 `PageCard`；文本、数字与 Fragment
+  包裹同样违反一对一契约，直接抛错。
 
 ### PageCard
 
@@ -103,7 +103,7 @@ PageShell（视口壳：锁视口，不承担分区）
 />
 ```
 
-- `title`: 区域标题；KPI / 纯指标卡可以省略，由内容组件自带标签。
+- `title`: 区域标题；内容已清楚表达区域语义时不重复，如自带名称的单指标卡。
 - `extra`: 区域级操作（新建、刷新、筛选入口），不把行内操作放这里。
 - `content`: 必填内容槽，只接内容组件；不接裸文本与页面级容器。
 - `variant`: `default`（内容区滚动）/ `flush`（表格、地图、通栏图表，Card body 无
@@ -150,13 +150,20 @@ PageShell（视口壳：锁视口，不承担分区）
 `rows=['auto', 1]` 矩阵表达，统计行跨满，主内容行再分 `colSpan=8 / 4`，不嵌套第二个
 Layout。
 
+**先定区，再套配方**：独立决策、并行阅读或独立滚动才增加 Cell。单个关键词筛选放在
+列表附近；多维联动且需要常驻时再给 `filters` 独立区域。同一目标的字段分组在内容
+组件内解决，目录、筛选和装饰不能挤出首项工作。收缩后先保对象标识与主入口，再保补充
+信息；表格容许表体横滚，但不能令主要查看入口只有横滚后才可见。用
+[任务路径验收](visual-review.md#任务路径验收)核对。
+
 ## Card 内容组件
 
-Card `content` 只接**具名内容组件**。选型表：
+Card `content` 只接**具名内容组件**。具体选用基础组件还是 Pro，按
+[卡片-内容组件选型](design-reasoning.md#卡片-内容组件选型)裁决；本表只定承载：
 
 | 内容 | 内容组件 | Card variant |
 | --- | --- | --- |
-| 数据表、列表 | `ProTable` / `Table` | `flush` |
+| 数据表、列表 | `ProTable` / `Table` / `List` | 表格用 `flush`；普通列表 `default`，紧凑列表 `compact` |
 | 只读详情 | `Descriptions` | `default` |
 | 新建 / 编辑表单 | `Form`（Modal 承载时 Modal 内使用；页面级表单卡用 `default`） | `default` |
 | KPI / 指标 | `Statistic` / `ModuleStatsRow` / `KpiStatRow` 类统计组件 | `compact` |
@@ -185,15 +192,19 @@ Card `content` 只接**具名内容组件**。选型表：
 
 高度链的唯一目标是：**页面不滚，Card body 滚**。
 
-1. `PageShell` 锁视口（`calc(100dvh - header)`），内容区高度 100%。
+1. `PageShell` 锁视口：在布局内容区的纵向 flex 中 `flex: 1; min-height: 0`，吃满实际
+   Header 之外的余高（桌面无 Header 时即整屏），不减固定 Header 高度。
 2. `PageLayout` 高度 100%、`min-height: 0`；`PageCell`、`PageCard` 及 Card body
    逐级 `min-height: 0`，否则 flex / grid 子项会被内容撑破。
 3. 行轨道用 `'auto'` + `1`：`'auto'` 行按内容高，`1` 行吃剩余高度；不要写
    `height: calc(100% - 57px)` 这类页面级高度猜测。
-4. 表格滚动归 `ProTable` / `Table` 的 `scroll={{ y }}` 或组件自身滚动容器；地图
+4. 表格滚动归表体：flush Card 内表格经 flex 链吃满 Card body 余高、表体自身滚动，
+   `scroll.y` 只启用固定表头，表头与分页保持完整高度，不写按页面猜的高度。flush Card
+   的主内容（卡体最后一个子节点，可包在 Spin 内）吃满余高，地图、图表以 `height: 100%`
+   填充，之前的就地提示保持内容高；其他组件用自身滚动容器；地图
    归地图宿主；图表按 Card 高度自适应；Card body `overflow: auto` 只用于普通内容。
 5. 页面级滚动只能由 `PageShell exception="long-form" | "content-flow" | "debug-stream"`
-   显式声明；声明后布局回到文档流，但 Card 内部仍保持自己的滚动边界。
+   显式声明；声明后壳自身成为页面级滚动容器，Card 内部仍保持自己的滚动边界。
 6. 禁止在 Cell 或 Card 里写 `position: absolute` 的整页覆盖层来逃避高度链；禁止
    用 `100vh`（移动端浏览器地址栏会变化），统一走 `100dvh` 链。
 7. 页、卡片与组件只隐藏滚动条外观。长内容在实际滚动容器内定位，详见
@@ -213,17 +224,15 @@ Card `content` 只接**具名内容组件**。选型表：
 规则：
 
 - `PageLayout collapse` 默认 `md`：低于 768px 自动单列，Cell 按 DOM 顺序堆叠。
-- 跨列用 `PageCell span` 表达：props 接受 `base / xl / lg / md / sm / xs` 六档；随包模板实际生效
-  `base`（含 xl 区间）/ `lg` / `md` / `sm` / `xs` 五档，`xl` 只写变量未被消费，依赖 xl 档须在目标仓库补消费规则；
+- 单列布局（cols 只有一列）无列可收，`collapse` 不生效，行轨道照常吃满高度。
+- 跨列用 `PageCell span` 表达：`base`（≥ 1200px）/ `lg` / `md` / `sm` / `xs` 五档；
   每一档跨列总和不得超过列数，否则自动换行会破坏阅读顺序。
 - 窄屏不横向溢出：表格用 `scroll={{ x }}` 或列裁剪，Card 不设固定宽度；最小可读
   宽度低于目标仓库基线时，优先减列 / 折叠次要信息，不缩字号。
 - 禁止隐藏主要操作或把操作塞进悬浮按钮；可隐藏的只有非关键装饰与重复信息。
 - 响应式只改变布局，不改变权限、查询参数与业务行为。
-- **截图基线**：xl / lg / md / sm 四档的截图回归基线由
-  [visual-review](visual-review.md#响应式基线结构断言) 的响应式基线协议承载；
-  `docs/visual-baselines/r1/` 固化 `/?login=1` 与 `/projects` 的 8 张采集图，逐图带
-  `breakpoint` / `viewport`，门禁按工具退出码与结构断言判定。
+- **截图基线**：按 [视觉验收](visual-review.md#响应式基线结构断言) 采当前运行界面，
+  逐图记录 `breakpoint` / `viewport`。仅在有匹配的有效基线时做像素回归。
 
 ## 例外与白名单
 
@@ -260,7 +269,6 @@ grep -rn -e "content={<div" -e "content={<>" -e "<PageCard" <目标页面目录>
   [design-reasoning](design-reasoning.md#设计产物契约)。
 - 间距、卡片内边距、断点与布局 token → [design-tokens](design-tokens.md#布局参数)。
 - 截图审查的布局破损判定与八维走查 → [visual-review](visual-review.md)（条件加载）。
-- 场景覆盖矩阵的布局自查行 → [scenario-coverage](scenario-coverage.md)。
 
 ## 验证边界声明
 

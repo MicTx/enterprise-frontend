@@ -71,8 +71,7 @@ size_budget: 120
 4. **跨页聚合键**：一个聚合资源（如系统设置）驱动多个页面时单键复用，invalidate
    一次全部刷新。
 
-反例入规范：独立 query key 前缀不共享 root → invalidate 失联（见 SKILL.md
-Anti-Patterns）。
+反例：独立 query key 前缀不共享 root，会让 invalidate 失联。
 
 按域 service 文件与 queryKeys 分层：服务定义按域拆文件（`src/services/*.ts`
 目录形态），键字典单独成文件，不混写。
@@ -93,7 +92,6 @@ UI 偏好不进服务端状态；localStorage key 不散落字符串字面量（
 - B1 禁令语义与检查级 → [engineering](engineering.md)（禁令表唯一真源）。
 - 四态错误态承载 → [general-pages](general-pages.md)。
 - 服务端数据 consumed by 列表/详情页模式 → [general-pages](general-pages.md) CRUD 节。
-- SKILL.md References 层路由表指向本篇。
 
 ## 验证边界声明
 

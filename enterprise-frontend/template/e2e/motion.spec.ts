@@ -77,11 +77,8 @@ test.describe('减动效（系统偏好 reduce）', () => {
       page.getByRole('button', { name: /新建项目|New project/ }),
     ).toBeVisible();
 
-    // 触发详情抽屉：点击首行「详情」
-    await page
-      .getByRole('button', { name: /^详\s?情$/ })
-      .first()
-      .click();
+    const project = page.getByRole('button', { name: '长三角水体遥感监测' });
+    await project.click();
     const drawer = page.getByRole('dialog');
     await expect(drawer).toBeVisible({ timeout: 10_000 });
 
@@ -89,9 +86,7 @@ test.describe('减动效（系统偏好 reduce）', () => {
     // 「中断从当前态续演」——不是「等动画播完再关」。
     await drawer.getByRole('button', { name: /Close|关闭/ }).click();
     await expect(drawer).not.toBeVisible({ timeout: 10_000 });
-    await expect(
-      page.getByRole('button', { name: /^详\s?情$/ }).first(),
-    ).toBeFocused();
+    await expect(project).toBeFocused();
   });
 
   test('项目表单在 reduce 下即时显隐并归还焦点', async ({ page }) => {
@@ -161,10 +156,7 @@ test.describe('减动效（系统偏好 reduce）', () => {
     const dialog = page.getByRole('dialog');
 
     // A→B 切换（A 有 description，B 无）：新抽屉不串 A 的内容
-    await page
-      .getByRole('row', { name: /长三角水体遥感监测/ })
-      .getByRole('button', { name: /^详\s?情$/ })
-      .click();
+    await page.getByRole('button', { name: '长三角水体遥感监测' }).click();
     await expect(dialog).toBeVisible({ timeout: 10_000 });
     await expect(
       dialog.getByText('季度性水体指数比对与异常水体预警。'),
@@ -173,10 +165,7 @@ test.describe('减动效（系统偏好 reduce）', () => {
     // 模态抽屉挡住背景，真实用户必须先关闭 A，再从下一行打开 B。
     await dialog.getByRole('button', { name: /Close|关闭/ }).click();
     await expect(dialog).toHaveCount(0);
-    await page
-      .getByRole('row', { name: /海岸带侵蚀监测/ })
-      .getByRole('button', { name: /^详\s?情$/ })
-      .click();
+    await page.getByRole('button', { name: '海岸带侵蚀监测' }).click();
     await expect(dialog.getByText('海岸带侵蚀监测')).toBeVisible();
     await expect(dialog.getByText('—')).toBeVisible();
     await expect(

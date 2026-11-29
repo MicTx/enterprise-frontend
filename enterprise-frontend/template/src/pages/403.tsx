@@ -6,7 +6,7 @@ import PageShell from '@/components/PageShell';
 export default function Forbidden() {
   const navigate = useNavigate();
   return (
-    <PageShell>
+    <PageShell exception="content-flow">
       <Result
         status="403"
         title="403"

@@ -25,21 +25,42 @@ body,
   }
 }
 
-/* 内容壳锁视口：壳占满内容区高度；页面级滚动仅 exception 声明后恢复。 */
+/* 高度链：#root → 布局外壳吃满视口；内容区（ProLayout 已是纵向 flex）把 Header
+   之外的剩余高度交给内容壳。桌面 side 布局无 Header、移动端有 Header，壳不猜高度。 */
+.ant-app:has(> .ant-pro-layout),
+.ant-pro-layout,
+.ant-pro-layout > .ant-layout {
+  height: 100%;
+}
+
+/* 内容壳锁视口：页面级滚动仅 exception 声明后由壳自身承担。 */
 .page-shell {
-  height: calc(100dvh - 56px);
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
   overflow: hidden;
 }
 
 .page-shell--exception {
-  height: auto;
-  min-height: calc(100dvh - 56px);
-  overflow: visible;
+  overflow-y: auto;
 }
 
+.page-shell .ant-pro-page-container,
+.page-shell .ant-pro-grid-content,
+.page-shell .ant-pro-grid-content-children,
 .page-shell .ant-pro-page-container-children-container {
-  height: 100%;
-  overflow: hidden;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.page-shell--exception .ant-pro-page-container,
+.page-shell--exception .ant-pro-grid-content,
+.page-shell--exception .ant-pro-grid-content-children,
+.page-shell--exception .ant-pro-page-container-children-container {
+  flex: 1 0 auto;
 }
 
 /* —— Layout → Cell → Card → content（layout-system 篇 §布局公理） ——
@@ -85,6 +106,59 @@ body,
 .page-card > .ant-card-body {
   flex: 1 1 auto;
   min-height: 0;
+}
+
+/* flush 卡：主内容（最后一个子节点，如表格、地图、图表）吃满 Card body 余高，
+   之前的就地提示、工具条保持内容高。卡体直接包的 Spin 一并纳入，地图等内容组件
+   以 height: 100% 或 flex: 1 填充。 */
+.page-card--flush > .ant-card-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.page-card--flush > .ant-card-body > * {
+  flex: 0 0 auto;
+}
+
+.page-card--flush > .ant-card-body > :last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.page-card--flush > .ant-card-body > .ant-spin,
+.page-card--flush > .ant-card-body > .ant-spin > .ant-spin-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.page-card--flush > .ant-card-body > .ant-spin > .ant-spin-container {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* 卡内表格：表体吃满余高并自身滚动，表头与分页保持完整高度。
+   表格 scroll.y 只用于启用固定表头，高度由这条 flex 链给定。 */
+.page-card--flush .ant-spin:has(.ant-table-body),
+.page-card--flush .ant-spin:has(.ant-table-body) > .ant-spin-container,
+.page-card--flush .ant-pro-table,
+.page-card--flush .ant-table-wrapper,
+.page-card--flush .ant-table,
+.page-card--flush .ant-table-container {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.page-card--flush .ant-table-header,
+.page-card--flush .ant-table-wrapper .ant-pagination {
+  flex: 0 0 auto;
+}
+
+.page-card--flush .ant-table-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none !important;
 }
 
 /* 响应式跨列：先按 lg → md → sm → xs 逐级覆盖；未配置的档位继承上一档。 */

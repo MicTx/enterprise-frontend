@@ -1,8 +1,8 @@
 ---
-load_when: "质量门、禁令、新页面接线、构建环境；每次改动收尾的三方体验账"
+load_when: "组件开发与复用、质量门、禁令、新页面接线、构建环境；每次改动收尾的三方体验账"
 rule_ids: ["B1","B2","B3","B4","B5","B6","B7"]
-depends_on: ["layout-system.md","general-pages.md","data-layer.md","design-tokens.md","map-layers.md","map-interaction.md"]
-size_budget: 180
+depends_on: ["design-reasoning.md","layout-system.md","general-pages.md","data-layer.md","design-tokens.md","map-layers.md","map-interaction.md"]
+size_budget: 185
 ---
 
 # 工程规约与质量门（engineering）
@@ -13,7 +13,7 @@ size_budget: 180
 
 ## 用途与触发场景
 
-SKILL.md 路由表「质量门、禁令、新页面接线、构建环境」场景读本篇。典型触发：
+SKILL.md 方法论层「组件开发与复用、质量门、禁令、新页面接线、构建环境、三方体验账」场景读本篇。典型触发：
 新增页面/组件前的接线确认、提交前质量门执行、依赖引入评审、构建或测试环境选择、
 扫描工具结果异议裁决（以本表为准回改工具侧）、每次改动收尾的三方体验账。
 
@@ -74,7 +74,7 @@ SKILL.md 路由表「质量门、禁令、新页面接线、构建环境」场�
 - **正则不覆盖的人工复查项**：`require()` 解构导入、`import.meta` 别名取值、页面裸
   `fetch`（data-layer 的「第三条通道」）、MemoryRouter 是否只用于组件内嵌渲染、经 CDN URL
   加载的第二地图引擎。
-  ban_scan clean 只证明机器项无违规，人工项按 Review Loop 逐条复查。
+  `ban_scan` 只覆盖机器项，人工项按 SKILL.md 视觉验收层的交付检查复查。
 - **退出码**：0 干净 / 1 有违规 / 2 用法或 IO 错误；扫描面零文件、任一文件读取失败或
   package.json 解析失败一律退出 2（路径写错不得假绿）。
 
@@ -144,6 +144,18 @@ AX：<变好了什么 + 证据 | 无触点：理由>
 零破坏：lint + tsc + test:ci 输出；公开契约（路由 path / queryKeys / 权限键 / 接口形状）未变
 ```
 
+## 组件开发与复用
+
+1. 先定用户可观察的接口：对象、语义、动作、数据/临时状态所有者、失败恢复与焦点。按
+   [卡片-内容组件选型](design-reasoning.md#卡片-内容组件选型)复用已有同类实现；真源不随组件迁移。
+2. 用基础组件已能满足就不加高阶默认行为；Pro 的查询、选列、批量、页头只开任务需要的。
+   有真实语义缺口才组合自研：先用浏览器语义元素和基础组件，不重写焦点、键盘、Portal 或校验。
+3. 先就近实现并测试，再按已出现的复用边界提炼。只上移稳定的行为和必要参数，领域词、
+   权限、Query key 留在原所有者；不用一个通用配置层代替三份自然可读的 JSX。
+4. 对照目标仓库实际依赖类型和公开 API（含 `classNames` / `styles` 语义槽与 token）；
+   不复制其它版本的默认值或依赖内部 DOM。新增组件用 role + name 与真实行为断言；
+   样式、断点和覆盖范围按 [design-tokens](design-tokens.md#真源跟随规则) 复核。
+
 ## 交叉引用
 
 - 规则追溯面（id → 文档锚点 → 检查器 → 夹具 → 测试）真源为
@@ -159,7 +171,6 @@ AX：<变好了什么 + 证据 | 无触点：理由>
 - 设计 token 与主题真源 → [design-tokens](design-tokens.md)。
 - 地图章节的图层/交互/资产约束 → map-layers / map-interaction（条件加载）；
   B5/B6/B7 的场景化展开在该章节，禁令语义以本表为准。
-- SKILL.md References 层路由表指向本篇路径 `references/engineering.md`（已钉死）。
 
 ## 验证边界声明
 
