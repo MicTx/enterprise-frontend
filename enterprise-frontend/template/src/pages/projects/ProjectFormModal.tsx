@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormattedMessage } from '@umijs/max';
-import { Alert, Button, Form, Input, Modal, Radio } from 'antd';
+import { Button, Form, Input, Modal, Radio } from 'antd';
 import {
   type KeyboardEvent,
   useCallback,
@@ -9,6 +9,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import ProjectWriteError, {
+  isMissingProject,
+} from '@/components/ProjectWriteError';
 import {
   createProject,
   type Project,
@@ -31,7 +34,7 @@ import { useProjectFormPresence } from './useProjectFormPresence';
  * - 改动后还原回原值视为干净（dirty 跟随实际 diff，不卡 once-dirty 状态）；
  * - 保存进行中：Form、取消、Esc 均禁用——已发出的写入不可撤销，不弹
  *   「放弃更改」谎称可回退；提交期间一次只发一次（程序闩，不靠 disabled 独守）；
- * - 保存失败：保留所有输入并内联错误，写入未生效——取消仍走丢弃确认；
+ * - 保存失败：保留所有输入并内联错误，写入结果待核对，取消仍走丢弃确认；
  * - 写入完成立即触发 onFinished，缓存失效在后台照常进行；
  * - 会话归属守闸：每次提交捕获当下 sessionId 与值快照，迟回包只对当前
  *   会话生效——重开或重提后旧响应不得关闭新表单；
@@ -187,13 +190,20 @@ export default function ProjectFormModal({
       onFinished();
     },
     onError: (_err, vars) => {
-      // 失败不影响基线（写入未生效）；解开闩，让用户能改后重试或取消丢弃。
+      // 未确认写入时保留基线和本次输入，允许核对结果。
       // 旧会话的迟到失败也不动当前闩。
       if (vars.sessionId === sessionRef.current) {
         inFlightRef.current = false;
       }
     },
   });
+
+  const missingProject = !!project && isMissingProject(mutation.error);
+  const finishWithoutSaving = () => {
+    if (mutation.isError)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.projects() });
+    onFinished();
+  };
 
   /** 干净直接关；脏数据弹确认，默认焦点在「继续编辑」。 */
   const requestClose = () => {
@@ -205,7 +215,7 @@ export default function ProjectFormModal({
       confirmingDiscardRef.current = true;
       setDiscardConfirmOpen(true);
     } else {
-      onFinished();
+      finishWithoutSaving();
     }
   };
 
@@ -213,7 +223,7 @@ export default function ProjectFormModal({
     if (!openRef.current || !confirmingDiscardRef.current) return;
     confirmingDiscardRef.current = false;
     setDiscardConfirmOpen(false);
-    onFinished();
+    finishWithoutSaving();
   };
 
   const keepEditing = () => {
@@ -273,10 +283,11 @@ export default function ProjectFormModal({
           </Button>,
           <Button
             key="submit"
+            disabled={missingProject}
             type="primary"
             loading={open && mutation.isPending}
             onClick={() => {
-              if (!open || inFlightRef.current) {
+              if (!open || missingProject || inFlightRef.current) {
                 return;
               }
               form.submit();
@@ -291,7 +302,7 @@ export default function ProjectFormModal({
           layout="vertical"
           disabled={open && submitting}
           onFinish={(values) => {
-            if (!open || inFlightRef.current) {
+            if (!open || missingProject || inFlightRef.current) {
               return;
             }
             inFlightRef.current = true;
@@ -312,16 +323,7 @@ export default function ProjectFormModal({
         >
           {mutation.isError && (
             <Form.Item>
-              <Alert
-                type="error"
-                showIcon
-                title={
-                  <FormattedMessage
-                    id="projects.form.saveFailed"
-                    defaultMessage="保存失败，请重试"
-                  />
-                }
-              />
+              <ProjectWriteError missing={missingProject} action="save" />
             </Form.Item>
           )}
           <Form.Item
@@ -412,10 +414,17 @@ export default function ProjectFormModal({
         open={open && discardConfirmOpen}
         focusable={{ focusTriggerAfterClose: open }}
         title={
-          <FormattedMessage
-            id="projects.form.discardTitle"
-            defaultMessage="放弃未保存的更改？"
-          />
+          mutation.isError ? (
+            <FormattedMessage
+              id="projects.form.closeDraft"
+              defaultMessage="放弃当前表单输入？"
+            />
+          ) : (
+            <FormattedMessage
+              id="projects.form.discardTitle"
+              defaultMessage="放弃未保存的更改？"
+            />
+          )
         }
         onCancel={keepEditing}
         // 默认焦点挂非破坏动作：打开后把「继续编辑」拉到焦点上，
@@ -447,7 +456,7 @@ export default function ProjectFormModal({
       >
         <FormattedMessage
           id="projects.form.discardContent"
-          defaultMessage="当前修改尚未保存，离开后不会保留。"
+          defaultMessage="关闭后将丢弃表单中的输入。"
         />
       </Modal>
     </>

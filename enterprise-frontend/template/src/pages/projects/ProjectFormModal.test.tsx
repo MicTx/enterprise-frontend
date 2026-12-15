@@ -292,6 +292,23 @@ describe('ProjectFormModal', () => {
     resolveCreate?.({ ...fixture, id: 'p-100' });
   });
 
+  it('编辑对象已删除时保留输入并阻止重提', async () => {
+    jest.mocked(updateProject).mockRejectedValue({
+      response: { status: 404, data: { errorCode: 'PROJECT_NOT_FOUND' } },
+    });
+    renderModal({ project: fixture });
+    const name = await screen.findByDisplayValue(fixture.name);
+    fireEvent.change(name, { target: { value: '需要复制的改动' } });
+    const save = screen.getByRole('button', { name: /^保\s?存$/ });
+    fireEvent.click(save);
+    await screen.findByText('项目已不存在');
+    expect(name).toHaveValue('需要复制的改动');
+    expect(save).toBeDisabled();
+    fireEvent.submit(name.closest('form') as HTMLFormElement);
+    await waitFor(() => expect(updateProject).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(/暂时无法确认/)).toBeNull();
+  });
+
   it('保存失败保留输入并呈现错误', async () => {
     jest.mocked(createProject).mockRejectedValue(new Error('network'));
     renderModal();
@@ -303,7 +320,11 @@ describe('ProjectFormModal', () => {
       target: { value: '张三' },
     });
     fireEvent.click(screen.getByRole('button', { name: /^保\s?存$/ }));
-    expect(await screen.findByText('保存失败，请重试')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        '暂时无法确认保存结果。输入已保留在当前表单中，请先核对项目列表。',
+      ),
+    ).toBeInTheDocument();
     expect((screen.getByLabelText('项目名称') as HTMLInputElement).value).toBe(
       '新项目',
     );
@@ -315,7 +336,7 @@ describe('ProjectFormModal', () => {
   });
 
   it('保存失败后再次编辑并取消走丢弃确认', async () => {
-    // 提交失败 = 写入没落库，用户改动仍在表单内；此时取消必须仍走「放弃更改」确认。
+    // 提交结果待核对，用户改动仍在表单内；此时取消必须仍走「放弃更改」确认。
     jest.mocked(createProject).mockRejectedValue(new Error('network'));
     const onFinished = jest.fn();
     renderModal({ onFinished });
@@ -327,13 +348,15 @@ describe('ProjectFormModal', () => {
       target: { value: '张三' },
     });
     fireEvent.click(screen.getByRole('button', { name: /^保\s?存$/ }));
-    await screen.findByText('保存失败，请重试');
+    await screen.findByText(
+      '暂时无法确认保存结果。输入已保留在当前表单中，请先核对项目列表。',
+    );
     // 失败后再编辑一次（输入仍可改）
     fireEvent.change(screen.getByLabelText('项目名称'), {
       target: { value: '新项目 v2' },
     });
     fireEvent.click(screen.getByRole('button', { name: /^取\s?消$/ }));
-    const confirmTitle = await screen.findByText('放弃未保存的更改？');
+    const confirmTitle = await screen.findByText('放弃当前表单输入？');
     const confirm = confirmTitle.closest('[role=dialog]') as HTMLElement;
     expect(confirm).not.toBeNull();
     expect(onFinished).not.toHaveBeenCalled();

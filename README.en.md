@@ -2,7 +2,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-**Unreleased snapshot**: this branch includes changes since v1.7.0. For the stable release, use [v1.7.0](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.7.0).
+[v1.8.0](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.8.0)
 
 A spec and runnable template for enterprise admin frontends. Design from user needs and verify the task in a browser.
 

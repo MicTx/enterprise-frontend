@@ -1,6 +1,6 @@
 import { type ProColumns, ProTable } from '@ant-design/pro-components';
 import { FormattedMessage, useIntl } from '@umijs/max';
-import { Alert, Button, Empty, Spin, Tag } from 'antd';
+import { Alert, Button, Empty, Skeleton, Spin, Tag } from 'antd';
 import dayjs from 'dayjs';
 import { createContext, memo, useCallback, useContext, useMemo } from 'react';
 import type { Project } from '@/services/projects';
@@ -26,6 +26,7 @@ export interface ProjectsTableProps {
   canManage: boolean;
   /** 检索关键词（驱动空态文案分流）。 */
   keyword: string;
+  onClearSearch: () => void;
   /** 首屏错误（无数据可展示）：由父层在 content 顶层分支处理；此处只处理刷新失败。 */
   refreshFailed: boolean;
   onRetryRefresh: () => void;
@@ -201,6 +202,7 @@ function ProjectsTableImpl({
   rowsLocked,
   canManage,
   keyword,
+  onClearSearch,
   refreshFailed,
   onRetryRefresh,
   current,
@@ -238,26 +240,6 @@ function ProjectsTableImpl({
     [current, pageSize, total, intl, onPageChange],
   );
 
-  const locale = useMemo(
-    () =>
-      keyword
-        ? {
-            emptyText: (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={
-                  <FormattedMessage
-                    id="projects.noMatches"
-                    defaultMessage="没有匹配的项目"
-                  />
-                }
-              />
-            ),
-          }
-        : undefined,
-    [keyword],
-  );
-
   const refreshFailedBanner = useCallback(() => {
     if (!refreshFailed) return null;
     return (
@@ -280,7 +262,6 @@ function ProjectsTableImpl({
     );
   }, [refreshFailed, onRetryRefresh]);
 
-  const emptyLocale = rows.length === 0 ? locale : undefined;
   // Loading belongs to the surrounding region. Otherwise ProTable performs a
   // render pass on all 100 rows each time a settled list enters placeholder
   // state, even when the record objects and columns have not changed.
@@ -296,12 +277,59 @@ function ProjectsTableImpl({
         search={false}
         options={false}
         pagination={pagination}
-        locale={emptyLocale}
         scroll={TABLE_SCROLL}
       />
     ),
-    [rows, pagination, emptyLocale, canManage],
+    [rows, pagination, canManage],
   );
+
+  // 旧空快照不能说明本次查询的结果。空态放在整张表外，窄屏无需横滚。
+  if (!rows.length && total === 0) {
+    if (refreshFailed) {
+      return (
+        <Alert
+          type="error"
+          showIcon
+          title={
+            <FormattedMessage
+              id="projects.resultsUnavailable"
+              defaultMessage="未能加载当前结果"
+            />
+          }
+          action={
+            <Button onClick={onRetryRefresh}>
+              <FormattedMessage id="error.retry" defaultMessage="重试" />
+            </Button>
+          }
+        />
+      );
+    }
+    if (loading || rowsLocked) return <Skeleton active />;
+    return (
+      <Empty
+        image={Empty.PRESENTED_IMAGE_SIMPLE}
+        description={
+          keyword ? (
+            <FormattedMessage
+              id="projects.noMatches"
+              defaultMessage="没有匹配的项目"
+            />
+          ) : (
+            <FormattedMessage id="projects.empty" defaultMessage="暂无项目" />
+          )
+        }
+      >
+        {keyword && (
+          <Button onClick={onClearSearch}>
+            <FormattedMessage
+              id="projects.clearSearch"
+              defaultMessage="清空搜索"
+            />
+          </Button>
+        )}
+      </Empty>
+    );
+  }
 
   return (
     <>

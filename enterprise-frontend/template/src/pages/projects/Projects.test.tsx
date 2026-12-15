@@ -124,7 +124,7 @@ describe('Projects 列表页', () => {
     renderProjects();
     // 表格空态文案落在 Empty 描述节点（避开文档 <title> 的同名命中）。
     expect(
-      await screen.findByText('暂无数据', {
+      await screen.findByText('暂无项目', {
         selector: '.ant-empty-description',
       }),
     ).toBeInTheDocument();
@@ -167,13 +167,47 @@ describe('Projects 列表页', () => {
     jest
       .mocked(listProjects)
       .mockResolvedValueOnce({ list: [fixture], total: 1 })
-      .mockResolvedValueOnce({ list: [], total: 0 });
+      .mockResolvedValueOnce({ list: [], total: 0 })
+      .mockResolvedValueOnce({ list: [fixture], total: 1 });
     renderProjects();
     await screen.findByText(fixture.name);
     const input = screen.getByRole('searchbox', { name: '搜索名称/负责人' });
     fireEvent.change(input, { target: { value: '没有这个项目' } });
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 13 });
     expect(await screen.findByText('没有匹配的项目')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '清空搜索' }));
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+    expect(await screen.findByText(fixture.name)).toBeInTheDocument();
+  });
+
+  it('只读用户初次为空，搜索中和失败不把旧空快照当作新结果', async () => {
+    mockAccess.canManageProjects = false;
+    let rejectSearch!: (err: Error) => void;
+    jest
+      .mocked(listProjects)
+      .mockResolvedValueOnce({ list: [], total: 0 })
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectSearch = reject;
+          }),
+      )
+      .mockResolvedValueOnce({ list: [fixture], total: 1 });
+    renderProjects();
+    await screen.findByText('暂无项目');
+    expect(screen.queryByRole('button', { name: '新建项目' })).toBeNull();
+    const input = screen.getByRole('searchbox');
+    fireEvent.change(input, { target: { value: '长三角' } });
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 13 });
+    await waitFor(() => expect(listProjects).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/暂无项目|没有匹配的项目/)).toBeNull();
+    rejectSearch(new Error('timeout'));
+    await screen.findByText('未能加载当前结果');
+    expect(screen.queryByText(/暂无项目|没有匹配的项目|清空搜索/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^重\s?试$/ }));
+    expect(await screen.findByText(fixture.name)).toBeInTheDocument();
+    expect(input).toHaveValue('长三角');
   });
 
   it('慢翻页占位期间行操作禁用，避免打到旧数据', async () => {
@@ -273,6 +307,26 @@ describe('Projects 列表页', () => {
     expect(removeProject).not.toHaveBeenCalled();
   });
 
+  it('已被他人删除时阻止再次删除，关闭后刷新原列表', async () => {
+    jest
+      .mocked(listProjects)
+      .mockResolvedValueOnce({ list: [fixture], total: 1 })
+      .mockResolvedValue({ list: [], total: 0 });
+    jest.mocked(removeProject).mockRejectedValue({
+      response: { status: 404, data: { errorCode: 'PROJECT_NOT_FOUND' } },
+    });
+    renderProjects();
+    fireEvent.click(await screen.findByText(/^删\s?除$/));
+    const dialog = within(await screen.findByRole('dialog'));
+    const remove = dialog.getByRole('button', { name: /^删\s?除$/ });
+    fireEvent.click(remove);
+    await dialog.findByText('项目已不存在');
+    expect(remove).toBeDisabled();
+    fireEvent.click(dialog.getByRole('button', { name: /^取\s?消$/ }));
+    await screen.findByText('暂无项目');
+    expect(removeProject).toHaveBeenCalledTimes(1);
+  });
+
   it('删除失败保留该行并就地错误', async () => {
     jest.mocked(listProjects).mockResolvedValue({ list: [fixture], total: 1 });
     jest.mocked(removeProject).mockRejectedValue(new Error('network'));
@@ -281,7 +335,9 @@ describe('Projects 列表页', () => {
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: /^删\s?除$/ }));
     // 失败：行保留 + 就地错误可见
-    expect(await screen.findByText('删除失败，请重试')).toBeInTheDocument();
+    expect(
+      await screen.findByText('暂时无法确认是否已删除，请先核对项目列表。'),
+    ).toBeInTheDocument();
     expect(screen.getByText('长三角水体遥感监测')).toBeInTheDocument();
   });
 

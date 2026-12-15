@@ -282,3 +282,55 @@ test('窄屏（375）下「新建项目」主操作可达可点', async ({ page 
   await createBtn.click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
+
+test('窄屏只读用户无匹配时能用键盘恢复列表与焦点', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await login(page, 'viewer', 'viewer123');
+  await page.goto('/projects');
+  const search = page.getByRole('searchbox');
+  const first = page.getByRole('button', { name: '长三角水体遥感监测' });
+  await expect(first).toBeVisible();
+  await search.fill('不存在的项目99999');
+  await search.press('Enter');
+  await expect(page.getByText('没有匹配的项目')).toBeVisible();
+  const clear = page.getByRole('button', { name: '清空搜索' });
+  await expect(clear).toBeInViewport({ ratio: 1 });
+  await clear.focus();
+  await clear.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+  await expect(first).toBeVisible();
+  await expect(page.getByRole('button', { name: '新建项目' })).toHaveCount(0);
+});
+
+test('新建已落库但响应丢失，另页核对时保留原输入且不重复提交', async ({
+  page,
+}) => {
+  await login(page, 'admin', 'admin123');
+  await openProjects(page);
+  let writes = 0;
+  await page.route('**/api/projects', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    writes++;
+    const result = await route.fetch();
+    expect(result.ok()).toBeTruthy();
+    await route.abort('failed');
+  });
+  await page.getByRole('button', { name: '新建项目' }).click();
+  const dialog = page.getByRole('dialog');
+  const name = '响应丢失核对项目';
+  await dialog.getByLabel('项目名称').fill(name);
+  await dialog.getByLabel('负责人').fill('测试人');
+  await dialog.getByRole('button', { name: /^保\s?存$/ }).click();
+  await expect(dialog.getByText(/暂时无法确认保存结果/)).toBeVisible();
+  const popup = page.waitForEvent('popup');
+  await dialog.getByRole('link', { name: '在新标签页核对项目' }).click();
+  const list = await popup;
+  await expect(list.getByRole('button', { name })).toBeVisible();
+  await list.close();
+  await expect(dialog.getByLabel('项目名称')).toHaveValue(name);
+  await dialog.getByRole('button', { name: /^取\s?消$/ }).click();
+  await page.getByRole('button', { name: '放弃更改' }).click();
+  await expect(page.getByRole('button', { name })).toBeVisible();
+  expect(writes).toBe(1);
+});

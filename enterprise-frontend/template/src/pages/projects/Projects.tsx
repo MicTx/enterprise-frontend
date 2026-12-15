@@ -18,6 +18,9 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PageLayout, { PageCard, PageCell } from '@/components/PageLayout';
 import PageShell from '@/components/PageShell';
+import ProjectWriteError, {
+  isMissingProject,
+} from '@/components/ProjectWriteError';
 import {
   listProjects,
   type PageResult,
@@ -54,6 +57,7 @@ export default function Projects() {
     id: 'projects.searchPlaceholder',
     defaultMessage: '搜索名称/负责人',
   });
+  const [searchText, setSearchText] = useState('');
   const [keyword, setKeyword] = useState('');
   const [current, setCurrent] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -99,12 +103,22 @@ export default function Projects() {
     [removeMutation.reset],
   );
 
+  const missingProject = isMissingProject(removeMutation.error);
   const cancelDelete = useCallback(() => {
     if (removeMutation.isPending) {
       return;
     }
+    if (removeMutation.isError)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.projects() });
     setDeleteTarget(null);
-  }, [removeMutation.isPending]);
+  }, [removeMutation.isPending, removeMutation.isError, queryClient]);
+
+  const handleClearSearch = useCallback(() => {
+    setSearchText('');
+    setKeyword('');
+    setCurrent(1);
+    searchRef.current?.focus();
+  }, []);
 
   const handlePageChange = useCallback((next: number, size: number) => {
     setCurrent(next);
@@ -161,6 +175,8 @@ export default function Projects() {
                   aria-label={searchLabel}
                   placeholder={searchLabel}
                   classNames={{ input: styles.searchInput }}
+                  value={searchText}
+                  onChange={(event) => setSearchText(event.target.value)}
                   allowClear
                   style={{ width: 220, maxWidth: '100%' }}
                   onSearch={(value) => {
@@ -201,7 +217,7 @@ export default function Projects() {
                   description={
                     <FormattedMessage
                       id="projects.loadErrorDescription"
-                      defaultMessage="网络或服务暂不可用，请重试。"
+                      defaultMessage="请重试。若仍无法加载，请联系管理员。"
                     />
                   }
                   action={
@@ -220,6 +236,7 @@ export default function Projects() {
                   rowsLocked={rowsLocked}
                   canManage={access.canManageProjects}
                   keyword={keyword}
+                  onClearSearch={handleClearSearch}
                   refreshFailed={query.isError && !!viewData}
                   onRetryRefresh={handleRetryRefresh}
                   current={current}
@@ -276,10 +293,15 @@ export default function Projects() {
           </Button>,
           <Button
             key="ok"
+            disabled={missingProject}
             danger
             loading={removeMutation.isPending}
             onClick={() => {
-              if (deleteTarget && !removeMutation.isPending) {
+              if (
+                deleteTarget &&
+                !missingProject &&
+                !removeMutation.isPending
+              ) {
                 removeMutation.mutate(deleteTarget.id);
               }
             }}
@@ -298,16 +320,7 @@ export default function Projects() {
           />
         </p>
         {removeMutation.isError && (
-          <Alert
-            type="error"
-            showIcon
-            title={
-              <FormattedMessage
-                id="projects.removeConfirm.failed"
-                defaultMessage="删除失败，请重试"
-              />
-            }
-          />
+          <ProjectWriteError missing={missingProject} action="delete" />
         )}
       </Modal>
     </PageShell>

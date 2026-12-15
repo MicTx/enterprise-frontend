@@ -14,7 +14,8 @@
 
 ## 方法论层
 
-- [页面设计推理](references/design-reasoning.md): 需求理解、页面形态、Layout/Cell、组件选型及设计产物。
+- [页面设计推理](references/design-reasoning.md): 任务对照、首屏草图、改选条件、组件选型与存量审查。
+- [专业文案](references/general-pages.md#专业文案): 控件原文、结果与恢复、权限和双语试读。
 - [布局系统](references/layout-system.md): Layout → Cell → Card → content、配方与响应式滚动归属。
 
 ## 执行层

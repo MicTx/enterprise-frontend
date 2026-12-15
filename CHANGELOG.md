@@ -6,8 +6,17 @@ The format follows Keep a Changelog headings so the packaging step can extract v
 
 ## [Unreleased]
 
-This section is a preview, not part of the v1.7.0 release.
+## [1.8.0] - 2026-12-16
 
+### Added
+
+- 根据角色、使用情境和决策依据比较任务路径。用首屏草图、控件原文和恢复步骤说明设计取舍，并检查业务操作的前置条件。
+- 新增专业文案、隐藏滚动条与长内容导航规范，区分无匹配、明确拒绝、结果未知和部分完成。
+- 项目列表可清空搜索并恢复焦点。写入结果未知时可在新标签页核对项目，原表单保留输入。项目已不存在时阻止重复提交。
+
+### Changed
+
+- 公开页面章节按访客意图选择信息和行动入口，取消固定收益与 FAQ 数量，保留内容真实性要求和 `THIRD_PARTY_NOTICES.md` 的许可边界。
 - `SKILL.md` 直接按四层组织，合并重复场景矩阵。历史视觉基线退出发布包和当前门禁，保留为开发归档。
 - 哲学、方法论、执行与视觉验收四层连接到 `SKILL.md` 和随包 `llms.txt`。设计从用户任务推到页面、Cell 与组件，再用真实浏览器验证入口和恢复。模式卡片直接引用可运行模板。
 - 项目名称直接打开详情，窄屏可在首屏操作，关闭后保留检索与焦点。只读角色的列表省去写操作列。
@@ -387,7 +396,7 @@ This section is a preview, not part of the v1.7.0 release.
 
 ### Changed
 
-- Renamed the skill from `dawud-ui` to `enterprise-frontend`. The old name was an unsearchable personal brand plus a generic word; the new one matches how users look for this capability ("enterprise frontend") and follows agent-skill naming guidance (descriptive, lowercase, hyphenated). Install paths, release artifact names, the invocation syntax (`$enterprise-frontend` / `/enterprise-frontend`), and the publication contract now use the new name. This intentionally breaks the installer destination contract: existing `dawud-ui` installations are not migrated automatically — reinstall and remove the old directories. The rename decision record, including the keyword research and recommended public-repository topics, lives in the repository internal decision records.
+- Renamed the skill to `enterprise-frontend`. Reinstall under the new name, then remove the old installation.
 - Allowed `.zcode/` as ignored local agent state alongside `.agents/` so repository validation tolerates session-local plan files.
 - Aligned `scripts/` with the current ruff 0.16 rule set so the release gate passes again: explicit `check=False` on `subprocess.run`, combined context managers, import ordering, bare `raise` in the restore path, and executable bits for shebanged scripts. No behavior change; the violations predated this release.
 
@@ -410,7 +419,7 @@ This section is a preview, not part of the v1.7.0 release.
 - Added portable offline-index regeneration with exact-byte fingerprint and section checks; removed the GNU awk requirement and corrected stale API flags.
 - Added evaluation contract validation and clarified that scenario definitions are not executed behavioral benchmarks.
 
-- Reframed dawud-ui as a reference-driven frontend adaptation skill.
+- Reframed the skill as a reference-driven frontend adaptation skill.
 - Established source precedence: user intent, target repository, supplied reference, closest target-local example, framework facts, then fallback defaults.
 - Added Adopt, Extend, and Align operating modes.
 - Added one complete vertical-slice adaptation example and focused migration, verification, fallback, and Ant Design references.

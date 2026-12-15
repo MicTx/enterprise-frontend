@@ -30,6 +30,10 @@ export default {
 
   'projects.title': 'Projects',
   'projects.searchPlaceholder': 'Search name / owner',
+  'projects.empty': 'No projects yet',
+  'projects.clearSearch': 'Clear search',
+  'projects.resultsUnavailable': 'Could not load current results',
+  'projects.checkResults': 'Check projects in a new tab',
   'projects.noMatches': 'No matching projects',
   'projects.create': 'New project',
   'projects.column.name': 'Name',
@@ -45,15 +49,19 @@ export default {
   'projects.listError': 'Failed to load the list',
   'projects.refreshFailed': 'Refresh failed. Last results kept.',
   'projects.loadErrorDescription':
-    'Network or service unavailable. Please retry.',
+    'Try again. If the problem persists, contact your administrator.',
   'projects.form.create': 'New project',
   'projects.form.edit': 'Edit project',
   'projects.form.cancel': 'Cancel',
   'projects.form.save': 'Save',
-  'projects.form.saveFailed': 'Save failed. Please retry.',
+  'projects.form.saveFailed':
+    'Save status unknown. Your entries are still in this form. Check the project list before saving again.',
+  'projects.form.missing':
+    'Changes cannot be saved. Copy anything you need before closing.',
+  'projects.form.closeDraft': 'Discard the entries in this form?',
   'projects.form.discardTitle': 'Discard unsaved changes?',
   'projects.form.discardContent':
-    'Your edits have not been saved and will be lost.',
+    'Closing this form will discard your entries.',
   'projects.form.keepEditing': 'Keep editing',
   'projects.form.discardChanges': 'Discard changes',
   'projects.form.name': 'Project name',
@@ -70,5 +78,6 @@ export default {
   'projects.removeConfirm.content': 'This cannot be undone.',
   'projects.removeConfirm.ok': 'Delete',
   'projects.removeConfirm.cancel': 'Cancel',
-  'projects.removeConfirm.failed': 'Delete failed. Please retry.',
+  'projects.removeConfirm.failed':
+    'Deletion status unknown. Check the project list before deleting again.',
 } as const;

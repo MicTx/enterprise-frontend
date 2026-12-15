@@ -95,7 +95,7 @@ function ProjectDetailDrawer({ projectId, onClose }: ProjectDetailDrawerProps) {
           description={
             <FormattedMessage
               id="projects.loadErrorDescription"
-              defaultMessage="网络或服务暂不可用，请重试。"
+              defaultMessage="请重试。若仍无法加载，请联系管理员。"
             />
           }
           action={
