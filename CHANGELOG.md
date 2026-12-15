@@ -6,6 +6,13 @@ The format follows Keep a Changelog headings so the packaging step can extract v
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-16
+
+### Changed
+
+- 精简技能入口，明确只读优先、按需阅读与验收边界。中英文说明补充「动作 + 对象」短指令示例。
+- 保留公开页面章节、内容真实性要求和 `THIRD_PARTY_NOTICES.md` 许可边界，模板与工具行为不变。
+
 ## [1.8.0] - 2026-12-16
 
 ### Added

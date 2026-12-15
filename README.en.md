@@ -2,7 +2,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-[v1.8.0](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.8.0)
+[v1.8.1](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.8.1)
 
 A spec and runnable template for enterprise admin frontends. Design from user needs and verify the task in a browser.
 
@@ -54,7 +54,7 @@ coreutils.
 
 ### Using it in a host session
 
-Add `<target-dir>/enterprise-frontend` to your AI host's skill search path. In a new session, describe the task in natural language. The host decides when to activate the skill; use its explicit entry point when you want to select it directly. In Claude Code:
+Add `<target-dir>/enterprise-frontend` to the host’s skill search path. In a fresh session, give an action and target, such as “Review orders” or “Fix lost focus after order search”. If the host does not activate the skill, use these Claude Code commands.
 
 | Command | What it does |
 | --- | --- |
@@ -62,7 +62,7 @@ Add `<target-dir>/enterprise-frontend` to your AI host's skill search path. In a
 | `/enterprise-frontend review src/pages/projects` | Report findings with locations, rules, and evidence. Leave application files untouched. |
 | `/enterprise-frontend revise fix the project dialog's accidental-close behavior` | Apply only the authorized changes and verify them. Do not commit or publish automatically. |
 
-On hosts without slash commands, explicitly select `enterprise-frontend` and enter the same command and target. Both entry points classify the intent and scenario, load the matching rules, and then deliver the requested design, review, or revision.
+On hosts without slash commands, explicitly select `enterprise-frontend` and enter the same command and target. Read-only instructions take priority. For implementation, ask to build or fix the target without `design` or `review`.
 
 ### Verify the install
 

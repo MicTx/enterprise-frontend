@@ -2,7 +2,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-[v1.8.0](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.8.0)
+[v1.8.1](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.8.1)
 
 企业级中后台前端规范与可运行模板。按需求设计页面，再用真实浏览器验收用户路径。
 
@@ -50,7 +50,7 @@ python3 ≥3.9、coreutils。
 
 ### 在宿主会话中使用
 
-把 `<目标目录>/enterprise-frontend` 所在路径加入 AI 宿主的技能搜索面，新开会话后直接描述任务。自然触发由宿主判断；如需指定本技能，使用宿主支持的显式入口。Claude Code 支持：
+将 `<目标目录>/enterprise-frontend` 加入宿主技能搜索路径，新会话只需说「动作 + 对象」，如「只审查订单页」或「修复订单页搜索后焦点丢失」。宿主未自动触发时，Claude Code 可用以下指令。
 
 | 指令 | 会做什么 |
 | --- | --- |
@@ -58,7 +58,7 @@ python3 ≥3.9、coreutils。
 | `/enterprise-frontend review src/pages/projects` | 只读审查，给出处、依据和建议；没做运行验证就明确说明。 |
 | `/enterprise-frontend revise 按上次意见修复项目弹窗误关` | 只修已授权的范围并复验，不会自动提交或发布。 |
 
-其他宿主若不接受 `/` 指令，可显式选用 `enterprise-frontend` 后输入同一指令与目标。两种入口统一先判意图和场景，读命中的规范，再产出设计、审查或修订结果。
+其他宿主若不接受 `/` 指令，可显式选用 `enterprise-frontend` 后输入同一指令与目标。只读要求优先。要直接实现，请明确说「新建」或「修复」，不要加 `design` 或 `review`。
 
 ### 验证安装
 
