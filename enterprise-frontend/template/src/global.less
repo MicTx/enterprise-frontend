@@ -7,22 +7,22 @@ body,
   margin: 0;
 }
 
-@media not all and (forced-colors: active) {
-  * {
-    scrollbar-width: none;
-  }
+/* 只隐藏轨道与滑块，保留滚动容器、输入事件和焦点轮廓。 */
+* {
+  scrollbar-width: none !important;
+}
 
-  *::-webkit-scrollbar {
-    display: none;
-  }
+*::-webkit-scrollbar {
+  display: none !important;
+}
 
-  .ant-table-sticky-scroll,
-  .ant-table-tbody-virtual-scrollbar,
-  .ant-select-dropdown-list-scrollbar,
-  .ant-select-tree-list-scrollbar,
-  .ant-tree-list-scrollbar {
-    display: none !important;
-  }
+.ant-table-sticky-scroll,
+.ant-table-tbody-virtual-scrollbar,
+.ant-select-dropdown-list-scrollbar,
+.ant-select-tree-list-scrollbar,
+.ant-tree-list-scrollbar,
+.rc-virtual-list-scrollbar {
+  display: none !important;
 }
 
 /* 高度链：#root → 布局外壳吃满视口；内容区（ProLayout 已是纵向 flex）把 Header

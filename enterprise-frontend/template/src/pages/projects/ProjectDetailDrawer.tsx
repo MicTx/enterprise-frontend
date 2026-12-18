@@ -1,23 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { type AxiosError, FormattedMessage } from '@umijs/max';
-import {
-  Alert,
-  Button,
-  Descriptions,
-  Drawer,
-  Empty,
-  Skeleton,
-  Tag,
-} from 'antd';
+import { Alert, Button, Descriptions, Drawer, Empty, Skeleton } from 'antd';
 import dayjs from 'dayjs';
 import { memo, useEffect, useRef } from 'react';
-import { getProject, type Project } from '@/services/projects';
+import ProjectStatusTag from '@/components/ProjectStatusTag';
+import { getProject } from '@/services/projects';
 import { queryKeys } from '@/services/queryKeys';
-
-const STATUS_COLOR: Record<Project['status'], string | undefined> = {
-  active: 'success',
-  archived: undefined,
-};
 
 /**
  * 项目详情抽屉：Descriptions 分区只读（general-pages §CRUD 模式）。
@@ -126,14 +114,7 @@ function ProjectDetailDrawer({ projectId, onClose }: ProjectDetailDrawerProps) {
               />
             }
           >
-            <Tag color={STATUS_COLOR[project.status]}>
-              <FormattedMessage
-                id={`projects.status.${project.status}`}
-                defaultMessage={
-                  project.status === 'active' ? '运行中' : '已归档'
-                }
-              />
-            </Tag>
+            <ProjectStatusTag status={project.status} />
           </Descriptions.Item>
           <Descriptions.Item
             label={

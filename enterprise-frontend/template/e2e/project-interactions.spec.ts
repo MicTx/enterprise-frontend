@@ -167,7 +167,9 @@ test('详情抽屉关闭过程不闪骨架', async ({ page }) => {
   await expect(drawer).not.toBeVisible();
 });
 
-test('窄屏从名称打开详情无需横滚，返回保留检索和焦点', async ({ page }) => {
+test('@mobile 窄屏从名称打开详情无需横滚，返回保留检索和焦点', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await login(page, 'admin', 'admin123');
   await page.getByRole('link', { name: '查看项目' }).click({ timeout: 10_000 });
@@ -250,7 +252,7 @@ test('中文输入法选词回车不触发搜索', async ({ page }) => {
   expect(requests).toHaveLength(1);
 });
 
-test('窄屏（375）下「新建项目」主操作可达可点', async ({ page }) => {
+test('@mobile 窄屏（375）下「新建项目」主操作可达可点', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await login(page, 'admin', 'admin123');
   await page.goto('/projects');
@@ -283,7 +285,7 @@ test('窄屏（375）下「新建项目」主操作可达可点', async ({ page 
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
-test('窄屏只读用户无匹配时能用键盘恢复列表与焦点', async ({ page }) => {
+test('@mobile 窄屏只读用户无匹配时能用键盘恢复列表与焦点', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await login(page, 'viewer', 'viewer123');
   await page.goto('/projects');
@@ -334,3 +336,67 @@ test('新建已落库但响应丢失，另页核对时保留原输入且不重�
   await expect(page.getByRole('button', { name })).toBeVisible();
   expect(writes).toBe(1);
 });
+
+for (const english of [false, true]) {
+  test(`未知状态与保存异常只显示业务文案（${english ? 'en' : 'zh'}）`, async ({
+    page,
+  }) => {
+    await login(page, 'admin', 'admin123');
+    const project = {
+      id: 'p-001',
+      name: '巡检记录',
+      owner: '王宁',
+      status: 'INTERNAL_X99',
+      updatedAt: '2026-12-01T00:00:00Z',
+    };
+    await page.route('**/api/projects**', async (route) => {
+      if (route.request().method() === 'PUT') {
+        await route.fulfill({
+          status: 500,
+          json: { errorCode: 'ERR_X99', message: 'INTERNAL_X99' },
+        });
+        return;
+      }
+      const data = new URL(route.request().url()).pathname.endsWith('/projects')
+        ? {
+            list: [
+              project,
+              { ...project, id: 'p-002', name: '示例项目', status: 'active' },
+            ],
+            total: 2,
+          }
+        : project;
+      await route.fulfill({ json: { data } });
+    });
+    if (english)
+      await page.evaluate(() => localStorage.setItem('umi_locale', 'en-US'));
+    await page.goto('/projects');
+    const label = english ? 'Status unavailable' : '暂时无法确认状态';
+    const row = page.getByRole('row', { name: /巡检记录/ });
+    await expect(row).toContainText(label);
+    await expect(page.getByRole('row', { name: /示例项目/ })).toContainText(
+      english ? 'Active' : '运行中',
+    );
+    await row.getByRole('button', { name: '巡检记录' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText(label);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await row
+      .getByRole('button', { name: english ? 'Edit' : /编\s?辑/ })
+      .click();
+    await expect(dialog).toContainText(label);
+    await dialog.getByLabel(english ? 'Owner' : '负责人').fill('李明');
+    const write = page.waitForRequest((r) => r.method() === 'PUT');
+    await dialog
+      .getByRole('button', { name: english ? 'Save' : /保\s?存/ })
+      .click();
+    expect((await write).postDataJSON().status).toBe(project.status);
+    await expect(dialog).toContainText(
+      english ? 'Save status unknown' : '暂时无法确认保存结果',
+    );
+    await expect(page.locator('body')).not.toContainText(
+      /INTERNAL_X99|ERR_X99/,
+    );
+  });
+}

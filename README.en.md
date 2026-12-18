@@ -2,7 +2,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-[v1.8.1](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.8.1)
+[v1.9.0](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.9.0)
 
 A spec and runnable template for enterprise admin frontends. Design from user needs and verify the task in a browser.
 

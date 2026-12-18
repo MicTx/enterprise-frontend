@@ -6,6 +6,15 @@ The format follows Keep a Changelog headings so the packaging step can extract v
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-18
+
+### Changed
+
+- 默认只设计和验收桌面端，覆盖窄窗口和短视口。移动端项目可用 `MOBILE=1` 加验手机、触控和移动断点。
+- 隐藏横纵原生和自绘滚动条，强制颜色模式下同样生效。保留滚轮、键盘、触控和内容定位能力。
+- 按非技术用户的业务任务组织功能、页面和控件。中英文提示不直接显示字典编码或原始异常，未知项目状态不再误报为已归档。
+- 公开页面章节同步采用桌面端默认验收范围，保留内容真实性要求和 `THIRD_PARTY_NOTICES.md` 许可边界。
+
 ## [1.8.1] - 2026-12-16
 
 ### Changed

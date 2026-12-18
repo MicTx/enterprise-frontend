@@ -61,17 +61,17 @@ describe('页面布局契约', () => {
 });
 
 describe('共享滚动条样式契约', () => {
-  it('仅在非强制颜色模式下移除滚动条外观，保留 overflow', () => {
+  it('所有颜色模式下移除滚动条外观，保留 overflow', () => {
     const source = fs.readFileSync(
       path.join(process.cwd(), 'src', 'global.less'),
       'utf8',
     );
-    const rule = source.match(
-      /@media not all and \(forced-colors: active\) \{([\s\S]*?)^\}/m,
-    )?.[1];
-    expect(rule).toBeDefined();
-    expect(rule).toMatch(/\*\s*\{\s*scrollbar-width:\s*none;/);
-    expect(rule).toMatch(/\*::-webkit-scrollbar\s*\{\s*display:\s*none;/);
+    const rule = source.slice(0, source.indexOf('/* 高度链'));
+    expect(rule).not.toContain('forced-colors');
+    expect(rule).toMatch(/\*\s*\{\s*scrollbar-width:\s*none !important;/);
+    expect(rule).toMatch(
+      /\*::-webkit-scrollbar\s*\{\s*display:\s*none !important;/,
+    );
     expect(rule).not.toMatch(/\boverflow(?:-[xy])?\s*:/);
   });
 });

@@ -6,10 +6,11 @@ export default {
   'app.offline': 'Network disconnected. Please check your connection.',
   'app.darkMode': 'Dark mode',
   'app.language': 'Language',
-  'app.request.failed': 'Operation failed. Please retry.',
-  'app.request.failedTitle': 'Operation failed',
+  'app.request.failed':
+    'The outcome is unclear. Check the current record before trying again.',
+  'app.request.failedTitle': 'Check the result',
 
-  'error.boundary.title': 'Page failed to render',
+  'error.boundary.title': 'This page is temporarily unavailable',
   'error.boundary.subtitle':
     'Refresh the page and retry; contact the administrator if it persists.',
   'error.boundary.refresh': 'Refresh page',
@@ -41,6 +42,7 @@ export default {
   'projects.column.owner': 'Owner',
   'projects.column.updatedAt': 'Updated at',
   'projects.column.actions': 'Actions',
+  'projects.status.unknown': 'Status unavailable',
   'projects.status.active': 'Active',
   'projects.status.archived': 'Archived',
   'projects.action.edit': 'Edit',

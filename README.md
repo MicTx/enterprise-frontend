@@ -2,7 +2,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-[v1.8.1](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.8.1)
+[v1.9.0](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.9.0)
 
 企业级中后台前端规范与可运行模板。按需求设计页面，再用真实浏览器验收用户路径。
 

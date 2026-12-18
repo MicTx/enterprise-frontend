@@ -7,6 +7,8 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:8000';
 const port = new URL(baseURL).port || '80';
 
 export default defineConfig({
+  // 默认只运行桌面用例，移动项目用 MOBILE=1 加验手机和触控。
+  grepInvert: process.env.MOBILE === '1' ? undefined : /@mobile/,
   testDir: './e2e',
   timeout: 30_000,
   fullyParallel: false,

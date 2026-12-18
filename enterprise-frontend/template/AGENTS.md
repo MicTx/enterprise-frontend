@@ -13,7 +13,7 @@ skill 的 `references/`（本文件随模板交付，就近生效；与 skill �
 - `PageCard variant`：表格、地图、通栏图表用 `flush`；KPI / 紧凑列表用 `compact`；
   其余 `default`。Card 不自带 margin，间距由 Layout `gap` 承担。
 - 403 / 404 / 登录引导 / 打印页等全屏结果页可 `PageShell + Result` 直接承载，不包 Card。
-- `src/global.less` 统一隐藏滚动条外观，强制颜色模式不应用。保留原滚动容器；长内容定位和
+- `src/global.less` 统一隐藏横纵原生和自绘滚动条，强制颜色模式下也隐藏。保留原滚动容器；长内容定位和
   专业文案按 skill `references/general-pages.md` 验收。
 
 ## 命令表
@@ -32,6 +32,8 @@ skill 的 `references/`（本文件随模板交付，就近生效；与 skill �
 | 生成服务层（openapi.json 改后重跑；目录勿手改） | `npm run openapi`                                                                                  |
 | 单测快速定位                                    | `npm test -- <路径或关键字>`                                                                       |
 | 响应式基线采集                                  | `VISUAL_RESPONSIVE=1 VISUAL_EVIDENCE_DIR=<目录> npm run e2e -- e2e/visual.spec.ts --grep "响应式"` |
+
+默认仅验桌面。仅移动端项目在上述命令前加 `MOBILE=1`，纳入手机、触控和移动断点。
 
 Playwright 浏览器下载被墙时走镜像：
 `PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright npx playwright install chromium`。

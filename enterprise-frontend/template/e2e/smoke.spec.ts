@@ -125,7 +125,8 @@ test('暗色偏好经导航区开关持久化，刷新后仍生效', async ({ pa
 
 for (const viewport of [
   { width: 1280, height: 560 },
-  { width: 390, height: 700 },
+  { width: 992, height: 560 },
+  ...(process.env.MOBILE === '1' ? [{ width: 390, height: 700 }] : []),
 ]) {
   test(`列表卡吃满内容区（${viewport.width}×${viewport.height}）：分页在首屏，表体滚动到末行`, async ({
     page,
@@ -136,12 +137,17 @@ for (const viewport of [
     await expect(
       page.getByRole('cell', { name: '长三角水体遥感监测' }),
     ).toBeVisible();
+    await expect(page.locator('.ant-table-body')).toHaveCSS(
+      'scrollbar-width',
+      'none',
+    );
     const metrics = await page.evaluate(() => {
       const rect = (selector: string) =>
         document.querySelector(selector)?.getBoundingClientRect();
       const body = document.querySelector('.ant-table-body') as HTMLElement;
       const scrollable = body.scrollHeight > body.clientHeight;
       body.scrollTop = body.scrollHeight;
+      body.scrollLeft = body.scrollWidth;
       const rows = body.querySelectorAll('tr.ant-table-row');
       const lastRow = rows[rows.length - 1].getBoundingClientRect();
       return {
@@ -150,6 +156,8 @@ for (const viewport of [
         card: rect('.page-card')?.bottom ?? 0,
         pagination: rect('.ant-pagination')?.bottom ?? 0,
         scrollable,
+        lastColumnInside:
+          lastRow.right <= body.getBoundingClientRect().right + 1,
         lastRowInside:
           lastRow.bottom <= body.getBoundingClientRect().bottom + 1,
         headerHeight: rect('.ant-table-header')?.height ?? 0,
@@ -163,6 +171,7 @@ for (const viewport of [
     expect(metrics.pagination).toBeLessThanOrEqual(metrics.viewport);
     expect(metrics.scrollable).toBe(true);
     expect(metrics.lastRowInside).toBe(true);
+    expect(metrics.lastColumnInside).toBe(true);
     // 固定表头保持完整高度，余高只由表体让出
     expect(metrics.headerHeight).toBeGreaterThanOrEqual(
       metrics.headerCellHeight - 1,
@@ -237,9 +246,13 @@ test('短视口下 404 页可滚动到返回首页', async ({ page }) => {
 });
 
 test.describe('全局滚动条样式', () => {
-  test.use({ viewport: { width: 375, height: 800 }, hasTouch: true });
+  const mobile = process.env.MOBILE === '1';
+  test.use({
+    viewport: { width: mobile ? 375 : 1280, height: 800 },
+    hasTouch: mobile,
+  });
 
-  test('保留双轴滚动、键盘与触控，强制颜色模式使用原生滚动条', async ({
+  test('普通和强制颜色模式均隐藏滚动条并保留双轴操作', async ({
     page,
     context,
   }) => {
@@ -260,6 +273,8 @@ test.describe('全局滚动条样式', () => {
     await expect(region).toHaveCSS('scrollbar-width', 'none');
     await expect(virtualScrollbar).toHaveCSS('display', 'none');
     await region.hover();
+    await expect(region).toHaveCSS('scrollbar-width', 'none');
+    await expect(page.locator('html')).toHaveCSS('scrollbar-width', 'none');
     await page.mouse.wheel(120, 120);
     await expect
       .poll(() => region.evaluate((node) => node.scrollTop))
@@ -285,20 +300,32 @@ test.describe('全局滚动条样式', () => {
       .poll(() => region.evaluate((node) => node.scrollLeft))
       .toBeGreaterThan(120);
 
-    const session = await context.newCDPSession(page);
-    await session.send('Input.synthesizeScrollGesture', {
-      x: 150,
-      y: 150,
-      yDistance: -140,
-      gestureSourceType: 'touch',
-      preventFling: true,
-    });
-    await expect
-      .poll(() => region.evaluate((node) => node.scrollTop))
-      .toBeGreaterThan(0);
-
+    if (mobile) {
+      const session = await context.newCDPSession(page);
+      await session.send('Input.synthesizeScrollGesture', {
+        x: 150,
+        y: 150,
+        yDistance: -140,
+        gestureSourceType: 'touch',
+        preventFling: true,
+      });
+      await expect
+        .poll(() => region.evaluate((node) => node.scrollTop))
+        .toBeGreaterThan(0);
+    }
     await page.emulateMedia({ forcedColors: 'active' });
-    await expect(region).toHaveCSS('scrollbar-width', 'auto');
-    await expect(virtualScrollbar).toHaveCSS('display', 'block');
+    await expect(region).toHaveCSS('scrollbar-width', 'none');
+    await expect(virtualScrollbar).toHaveCSS('display', 'none');
+    await region.hover();
+    await page.mouse.wheel(1000, 1000);
+    await expect
+      .poll(() =>
+        region.evaluate((node) => [
+          node.scrollWidth - node.clientWidth - node.scrollLeft,
+          node.scrollHeight - node.clientHeight - node.scrollTop,
+        ]),
+      )
+      .toEqual([0, 0]);
+    await expect(region).toBeFocused();
   });
 });

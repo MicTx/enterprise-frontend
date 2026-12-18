@@ -59,8 +59,8 @@ npm run preview    # 预览构建产物
 | 保持上下文 | [ProjectDetailDrawer](src/pages/projects/ProjectDetailDrawer.tsx) 以 `Drawer` 和 `Descriptions` 查看对象，[ProjectFormModal](src/pages/projects/ProjectFormModal.tsx) 用 `Modal` 和 `Form` 就地写入 |
 | 反馈与恢复 | 首屏骨架、空态分流、就地错误和重试，旧行占位时禁用操作。关闭详情归还触发焦点，触发元素失效时回到搜索 |
 
-用 `npm run e2e -- e2e/project-interactions.spec.ts e2e/smoke.spec.ts` 验证窄屏首屏可打开对象、
-Esc 返回仍保留查询和焦点、只读角色可查看，以及表单和危险操作的安全路径。
+用 `npm run e2e -- e2e/project-interactions.spec.ts e2e/smoke.spec.ts` 验证桌面列表可打开对象、
+Esc 返回仍保留查询和焦点、只读角色可查看，以及表单和危险操作的安全路径。仅移动端项目在命令前加 `MOBILE=1` 验证手机首屏与触控。
 
 ## 边界说明
 

@@ -1,15 +1,11 @@
 import { type ProColumns, ProTable } from '@ant-design/pro-components';
 import { FormattedMessage, useIntl } from '@umijs/max';
-import { Alert, Button, Empty, Skeleton, Spin, Tag } from 'antd';
+import { Alert, Button, Empty, Skeleton, Spin } from 'antd';
 import dayjs from 'dayjs';
 import { createContext, memo, useCallback, useContext, useMemo } from 'react';
+import ProjectStatusTag from '@/components/ProjectStatusTag';
 import type { Project } from '@/services/projects';
 import styles from './Projects.module.less';
-
-const STATUS_COLOR: Record<Project['status'], string | undefined> = {
-  active: 'success',
-  archived: undefined,
-};
 
 // 常量外提：scroll 对象在模块级只建一次，memo 期引用稳定。
 // y 只启用固定表头；表体高度由 flush Card 的 flex 链给定（global.less）。
@@ -143,14 +139,7 @@ const READ_COLUMNS: ProColumns<Project>[] = [
     dataIndex: 'status',
     width: 96,
     shouldCellUpdate: updateWhenRecordChanges,
-    render: (_, record) => (
-      <Tag color={STATUS_COLOR[record.status]}>
-        <FormattedMessage
-          id={`projects.status.${record.status}`}
-          defaultMessage={record.status === 'active' ? '运行中' : '已归档'}
-        />
-      </Tag>
-    ),
+    render: (_, record) => <ProjectStatusTag status={record.status} />,
   },
   {
     title: (

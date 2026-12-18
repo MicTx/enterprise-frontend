@@ -132,7 +132,7 @@ describe('showType 请求错误统一分发', () => {
     notifySpy.mockRestore();
   });
 
-  const body = (showType: string, errorMessage = '保存失败') => ({
+  const body = (showType: string, errorMessage = 'ERR_X99: TypeError') => ({
     response: { status: 500, data: { errorMessage, showType } },
   });
   const noMessage = (showType: string) => ({
@@ -141,7 +141,7 @@ describe('showType 请求错误统一分发', () => {
 
   it('WARN_MESSAGE 走 message.warning', () => {
     expect(() => handleError(body('WARN_MESSAGE'))).toThrow();
-    expect(warnSpy).toHaveBeenCalledWith('保存失败');
+    expect(warnSpy).toHaveBeenCalledWith(zhCN['app.request.failed']);
     expect(errorSpy).not.toHaveBeenCalled();
   });
 
@@ -163,15 +163,31 @@ describe('showType 请求错误统一分发', () => {
 
   it('ERROR_MESSAGE 走 message.error', () => {
     expect(() => handleError(body('ERROR_MESSAGE'))).toThrow();
-    expect(errorSpy).toHaveBeenCalledWith('保存失败');
+    expect(errorSpy).toHaveBeenCalledWith(zhCN['app.request.failed']);
     expect(warnSpy).not.toHaveBeenCalled();
   });
 
   it('NOTIFICATION 走 notification.error 并带描述', () => {
     expect(() => handleError(body('NOTIFICATION'))).toThrow();
     expect(notifySpy).toHaveBeenCalledWith(
-      expect.objectContaining({ description: '保存失败' }),
+      expect.objectContaining({ description: zhCN['app.request.failed'] }),
     );
+  });
+
+  it.each(['zh-CN', 'en-US'])('只转译符合契约的业务错误（%s）', (locale) => {
+    mockedGetIntl.mockReturnValue(intlFor(locale));
+    const messages = locale === 'en-US' ? enUS : zhCN;
+    const data = {
+      showType: 'ERROR_MESSAGE',
+      errorCode: 'PROJECT_NOT_FOUND',
+      errorMessage: 'ERR_X99: TypeError',
+    };
+    expect(() => handleError({ response: { status: 404, data } })).toThrow();
+    expect(errorSpy).toHaveBeenLastCalledWith(
+      messages['projects.detail.notFound'],
+    );
+    expect(() => handleError({ response: { status: 500, data } })).toThrow();
+    expect(errorSpy).toHaveBeenLastCalledWith(messages['app.request.failed']);
   });
 
   it('SILENT 与无 showType 不出任何 UI', () => {

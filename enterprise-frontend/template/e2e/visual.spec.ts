@@ -10,7 +10,7 @@ import { expect, type Page, test } from '@playwright/test';
 // 截图默认写 test-results/visual（被 .gitignore 忽略）；可用环境变量
 // VISUAL_EVIDENCE_DIR 覆盖到证据包目录。不得硬编码构建机绝对路径或内部包路径。
 //
-// 响应式层（VISUAL_RESPONSIVE=1 时追加）：对 / 与 /projects 在 4 个断点视口
+// 响应式层（VISUAL_RESPONSIVE=1 时追加）：对 / 与 /projects 在桌面断点（MOBILE=1 时共 4 档）
 // （1280×800 / 992×800 / 768×900 / 375×900，对应 xl/lg/md/sm 档）各采一张
 // light/zh-CN 截图，供 docs/visual-baselines/r1 响应式基线比对（layout-system
 // §响应式规则 的运行证据面）。桌面 8 格与响应式格分开开关，避免默认全量
@@ -237,7 +237,7 @@ for (const route of ROUTES) {
 }
 
 // ---------------------------------------------------------------------------
-// 响应式层：VISUAL_RESPONSIVE=1 时对 / 与 /projects 采 4 断点 × light/zh-CN。
+// 响应式层：VISUAL_RESPONSIVE=1 时对 / 与 /projects 采目标断点 × light/zh-CN。
 // 文件名 <route>-<breakpoint>.png（home-xl.png / projects-md.png …），与
 // docs/visual-baselines/r1/manifest.json 逐图对应。断点档位与 layout-system
 // §响应式规则 一致：xl ≥1200 / lg 992–1199 / md 768–991 / sm <768。
@@ -326,6 +326,7 @@ function responsiveReady(route: RouteCase, page: Page) {
 if (RESPONSIVE) {
   for (const route of RESPONSIVE_ROUTES) {
     for (const bp of RESPONSIVE_BREAKPOINTS) {
+      if (bp.width < 992 && process.env.MOBILE !== '1') continue;
       const name = `${route.file}-${bp.name}`;
       test(`${name} 响应式截图`, async ({ page }) => {
         await page.setViewportSize({

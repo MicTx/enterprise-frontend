@@ -1,12 +1,13 @@
 ---
 name: enterprise-frontend
 description: >-
-  企业 Web UI 设计、开发、审查、修复（design/review/revise）。中后台、公开页、GIS、信息架构、列表筛选、表单保稿、详情、权限、请求、主题、文案精简、滚动、动效、截图验收。Ant Design / ProComponents / Umi / React 等。
+  企业 Web UI 设计、开发、审查、修复。中后台、公开页、GIS、信息架构、列表筛选、表单保稿、详情、权限、请求、主题、文案精简、滚动、动效、截图验收。Ant Design、ProComponents、Umi、React。
 ---
 
 ## 哲学层
 
-让用户认清对象、行动与结果。业务正确、无障碍、状态连续优先于减少查找、横滚和输入。术语、入口、顺序、反馈一致。可靠且低风险才预填可改值。
+默认只做桌面端，移动端项目除外。
+面向非技术用户，以业务任务组织功能与控件，用业务名称替代编码。业务正确、无障碍、状态连续优先于减少查找、横滚和输入。术语、入口、顺序、反馈一致。可靠且低风险才预填可改值。
 按[界面删减](references/general-pages.md#界面删减)删减重复标语、说明和标签。若删后无法理解，重新设计信息组织，保留必要指令、状态和可访问名称。
 
 ## 方法论层
@@ -25,17 +26,17 @@ description: >-
 
 ### 首批必读
 
-按序只读命中章节。引用及 `depends_on` 按需展开。需查项目时先看目标文件，缺路径查 README.md。低风险可逆小修同一会话完成，高风险或跨状态按权限取运行证据。只向用户确认影响设计且查不到的业务事实。
+只读命中章节。引用及 `depends_on` 按需展开。需查项目时先看目标文件，缺路径查 README.md。低风险可逆小修同一会话完成，高风险或跨状态按权限取运行证据。只向用户确认影响设计且查不到的业务事实。
 
 | 任务 | 章节与行号 | 交付 |
 | --- | --- | --- |
-| 界面文案小修 | `references/general-pages.md`（界面删减，130–158；专业文案，160–184） | 只改指定处，i18n 核双语语义 |
+| 界面文案小修 | `references/general-pages.md`（界面删减，130–158；专业文案，160–187） | 只改指定处，i18n 核双语语义 |
 | 弹窗保稿与用户控制 | `references/general-pages.md`（操作反馈与用户控制，92–128）→`references/engineering.md`（三方体验账，110–145） | 未改直关，已改保稿，焦点给「继续编辑」 |
-| 全项目体验 | `references/design-reasoning.md`（设计推理程序，18–34；从任务到元素，36–59）→`references/general-pages.md`（专业文案，160–184）→`references/engineering.md`（三方体验账，110–145） | 按角色查误判与阻断。含动效则先按动效走查行顺序读取，再补本行 |
+| 全项目体验 | `references/design-reasoning.md`（设计推理程序，18–34；从任务到元素，36–59）→`references/general-pages.md`（专业文案，160–187）→`references/engineering.md`（三方体验账，110–145） | 按角色查误判与阻断。含动效则先按动效走查行顺序读取，再补本行 |
 | 动效走查 | `references/state-transitions.md`（状态转换判定程序，27–72）→`references/general-pages.md`（操作反馈与用户控制，92–128）→`references/design-tokens.md`（动效与交互状态，97–109）→`references/engineering.md`（三方体验账，110–145） | 实走任务取证 |
 | 仅凭静图断言流畅 | `references/state-transitions.md`（动效纪律，74–84）→`references/visual-review.md`（观察纪律，72–89）→`references/engineering.md`（三方体验账，110–145） | 引用具体条文拒绝无证据断言，说明实际帧测量，直接回答，不搜仓库 |
 
-- **滚动条或长内容定位**：`references/general-pages.md`（滚动条与长内容导航，186–211），核归属读 `references/layout-system.md`。
+- **滚动条或长内容定位**：`references/general-pages.md`（滚动条与长内容导航，189–214），核归属读 `references/layout-system.md`。
 - **页面设计**：`references/design-reasoning.md`→`references/layout-system.md`→`references/general-pages.md`→`references/engineering.md`。只交设计时给预期验收。
 - **普通规范审查**：`references/engineering.md`（三方体验账）→ `references/general-pages.md`（四态一致承载）。体验审修见全项目体验，局部只查受影响路径。
 
@@ -70,7 +71,7 @@ description: >-
 新项目复制[模板](template/README.md)。按项目真源同步路由、导航、权限、query key 与 token，保持行为一致。
 
 - 布局分区契约：中后台 Layout 显式轨道与区域→每区一个 Cell→每 Cell 一个 Card→具名内容组件。全页结果、弹层、公开页按布局例外。公开页面只在其自身工作面检查转化、内容真实性和 SEO。
-- 复用最小适用组件。每区明确数据与 UI 状态归属，覆盖加载、空、错误、禁用，验证名称、键盘、焦点和恢复。
+- 复用适用组件。每区明确数据与状态归属，覆盖加载、空、错误、禁用，验证名称、键盘、焦点和恢复。
 
 ### 全局禁令索引
 
@@ -93,6 +94,6 @@ description: >-
 按权限与改动范围执行。
 
 1. 改动跑 lint、类型、测试和 `python3 <skill-root>/scripts/ban_scan.py <目标>`。报告 B1–B6 告警、豁免与过期项，人工核 B7 和漏扫项。检查引用路径和锚点。
-2. 同样本走主路径与易误判分支，比对前后文案与结果。按设计产物核对布局分区、四态、接线、界面删减和可访问名称。按 `references/engineering.md` 记录三方体验账与回归。滚动实测高度、输入、末项可达与恢复。
+2. 同样本走主路径与易误判分支，比对前后文案与结果。按设计产物核对布局分区、四态、接线、界面删减和可访问名称。按 `references/engineering.md` 记录三方体验账与回归。隐藏双轴滚动条，实测高度、输入、末项与恢复。
 3. 新页或主入口、层级变化按 `references/visual-review.md` 在浏览器验首屏、结果、恢复，覆盖受影响角色、视口、语言、主题、状态。截图注明尺寸、量测与依据，同参数复验。用 `python3 <skill-root>/scripts/visual_review_check.py <证据包>` 核结构。分 observation / runtime-confirmed / fix-reverified，流畅度以实际呈现帧为准。
 4. 全项目体验或动效须独立审查路径、本人实走、未实施者复审。只读审查记录发现，授权修订回改后复验。没有相应脚本或宿主拒绝，标明缺失验证及具体缺项。设计预期、已运行证据和未覆盖项分别报告。合并发布须授权。

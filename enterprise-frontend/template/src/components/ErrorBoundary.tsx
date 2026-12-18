@@ -40,7 +40,7 @@ export default class ErrorBoundary extends Component<
           status="error"
           title={intl.formatMessage({
             id: 'error.boundary.title',
-            defaultMessage: '页面渲染出错',
+            defaultMessage: '页面暂时无法显示',
           })}
           subTitle={intl.formatMessage({
             id: 'error.boundary.subtitle',

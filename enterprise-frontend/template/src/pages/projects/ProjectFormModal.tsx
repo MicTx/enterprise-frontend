@@ -387,6 +387,15 @@ export default function ProjectFormModal({
                 defaultMessage="状态"
               />
             }
+            extra={
+              project &&
+              !STATUS_OPTIONS.some(({ value }) => value === project.status) ? (
+                <FormattedMessage
+                  id="projects.status.unknown"
+                  defaultMessage="暂时无法确认状态"
+                />
+              ) : undefined
+            }
             name="status"
           >
             <Radio.Group optionType="button" options={STATUS_OPTIONS} />

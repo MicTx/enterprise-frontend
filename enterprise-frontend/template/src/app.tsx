@@ -55,16 +55,21 @@ type ShowType =
   | 'REDIRECT';
 
 interface ErrorBody {
-  errorMessage?: string;
+  errorCode?: string;
   showType?: ShowType;
 }
 
 // 兜底文案与通知标题单源在 locales（app.request.*）：组件外无 FormattedMessage，
 // 取词走 getIntl().formatMessage（与模板「文案走 locales + intl」同一条通道）。
-function notifyByShowType(body: ErrorBody | undefined) {
+function notifyByShowType(body: ErrorBody | undefined, status?: number) {
   const intl = getIntl();
-  const text =
-    body?.errorMessage ?? intl.formatMessage({ id: 'app.request.failed' });
+  // 仅转译已确认的业务结果，后端原文可能包含内部编码或调用栈。
+  const text = intl.formatMessage({
+    id:
+      status === 404 && body?.errorCode === 'PROJECT_NOT_FOUND'
+        ? 'projects.detail.notFound'
+        : 'app.request.failed',
+  });
   switch (body?.showType) {
     case 'WARN_MESSAGE':
       message.warning(text);
@@ -106,7 +111,10 @@ export const request: RequestConfig = {
           | undefined
       )?.request?.options;
       if (!options?.skipErrorHandler) {
-        notifyByShowType(response?.data as ErrorBody | undefined);
+        notifyByShowType(
+          response?.data as ErrorBody | undefined,
+          response?.status,
+        );
       }
       throw error;
     },

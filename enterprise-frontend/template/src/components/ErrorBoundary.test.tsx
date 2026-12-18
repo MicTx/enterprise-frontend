@@ -38,7 +38,7 @@ describe('ErrorBoundary', () => {
         <Bomb crash />
       </ErrorBoundary>,
     );
-    expect(screen.getByText('页面渲染出错')).toBeInTheDocument();
+    expect(screen.getByText('页面暂时无法显示')).toBeInTheDocument();
     expect(screen.getByText(/请刷新页面重试/)).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /刷新页面/ }),
@@ -52,7 +52,9 @@ describe('ErrorBoundary', () => {
         <Bomb crash />
       </ErrorBoundary>,
     );
-    expect(screen.getByText('Page failed to render')).toBeInTheDocument();
+    expect(
+      screen.getByText('This page is temporarily unavailable'),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Refresh the page and retry/)).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Refresh page/ }),
