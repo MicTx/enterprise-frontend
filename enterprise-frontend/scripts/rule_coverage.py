@@ -39,6 +39,7 @@ import argparse
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -46,7 +47,7 @@ from pathlib import Path
 LEVELS = ("ban", "hard", "discipline")
 ENFORCEMENTS = ("auto", "manual", "test")
 STATUSES = ("active", "deprecated")
-RELEASED_VERSIONS = ("1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0", "1.8.1", "1.9.0")
+RELEASED_VERSIONS = ("1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0", "1.8.1", "1.9.0", "1.9.1")
 # 未定版新规则用哨兵 since="unreleased"，定版时回填实际版本号（诚实优于伪填）。
 SINCE_SENTINELS = ("unreleased",)
 REQUIRED_FIELDS = ("id", "summary", "level", "enforcement", "doc_anchor")
@@ -318,17 +319,20 @@ def render_traceability(rules: list[dict], manual_review: list[dict]) -> str:
 
 
 def write_atomic(path: Path, text: str) -> None:
-    """原子写出：同目录临时文件 + rename，避免半截生成物。"""
+    """Stage next to the destination, preserve file permissions and replace in one rename."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
-    tmp = Path(tmp_name)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(text)
-        os.replace(tmp, path)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
+        previous = path.lstat()
+    except FileNotFoundError:
+        previous = None
+    if previous is not None and not stat.S_ISREG(previous.st_mode):
+        raise OSError(f"输出路径必须是普通文件: {path}")
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=f".{path.name}.") as staging:
+        staged = Path(staging) / path.name
+        staged.write_bytes(text.encode("utf-8"))
+        if previous is not None:
+            staged.chmod(previous.st_mode & 0o777)
+        os.replace(staged, path)
 
 
 def main(argv: list[str] | None = None) -> int:

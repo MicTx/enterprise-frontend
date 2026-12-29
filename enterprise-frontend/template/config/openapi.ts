@@ -17,7 +17,7 @@
  * 接真实后端：把 schemaPath 换成后端 spec（http 地址或本地绝对路径）后
  * 重跑 `npm run openapi`；mock 自动生成保持关闭（不传 mock，避免写 mock/）。
  */
-import { join } from 'path';
+import { join } from 'node:path';
 
 export default {
   plugins: ['@umijs/max-plugin-openapi'],

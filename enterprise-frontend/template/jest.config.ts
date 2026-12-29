@@ -3,7 +3,7 @@ import { configUmiAlias, createConfig } from '@umijs/max/test.js';
 // 测试纪律：串行受限内存模式（npm run test:ci）；jest-dom 等需要 expect 的全局
 // 初始化归 setupFilesAfterEnv（框架注入后执行），umi 自身 setupFiles 原样保留；
 // 模块 mock 写在各测试文件内（engineering 篇）。
-export default async (): Promise<any> => {
+export default async (): Promise<ReturnType<typeof createConfig>> => {
   const config = await configUmiAlias(createConfig({ target: 'browser' }));
   return {
     ...config,

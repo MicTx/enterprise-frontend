@@ -16,7 +16,7 @@ node_modules/、.umi*/、dist/、coverage/、__pycache__/。白名单（不扫�
 文件:行:行内摘要，--json 另附 column）：
 - hex-color：#RGB / #RRGGBB / #RRGGBBAA（大小写不敏感）。要求命中后随字符不是
   字母数字或 URL 路径续符（/ . _ ~ ? & % = $ : @ # -），以放行 #anchor 等 URL
-  锚点/路由 hash——这是近似边界：#fff.jpg 这类「3 位 hex + 路径点」仍会命中，
+  锚点/路由 hash——这是近似边界：#fff.jpg 这类「3 位 hex + 路径点」也会放行，
   非法色值长度（#1234、#12345、10 位以上）一律不命中。
 - rgb-func：rgb( / rgba( 函数调用（形态前无字母：srgb(、Rgba( 不命中）。
 - px-literal：数字+px 字面量（含小数与负号）。豁免：数值为零（0px / 0.0px /
@@ -34,16 +34,23 @@ RESULT 汇总；--json 输出 {status, scanned, counts, findings, errors}，find
 from __future__ import annotations
 
 import argparse
-import codecs
 import json
-import os
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
+
+# A CLI scan must leave the installation and frozen evaluation inputs untouched.
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    from scan_io import FileScanError, iter_files, read_source, result_status
+finally:
+    sys.path.pop(0)
 
 SCAN_EXTENSIONS = {".ts", ".tsx"}
 EXCLUDED_DIR_NAMES = {"node_modules", "dist", "coverage", "__pycache__"}
-EXCLUDED_DIR_PREFIXES = (".umi",)
 TOKEN_SOURCE_SEGMENTS = ("src", "theme", "tokens.ts")
 SNIPPET_MAX_CHARS = 120
 CALC_OPEN = "calc("
@@ -67,16 +74,12 @@ HELP_EPILOG = """\
 违禁形态与豁免（全部内置，无外部豁免配置；扩大豁免须改本文件并补 fixtures/测试）:
   hex-color   #RGB / #RRGGBB / #RRGGBBAA（大小写不敏感）；后随字符为字母数字或
               URL 路径续符(/ . _ ~ ? & % = $ : @ # -)时不命中——近似边界：#fff.jpg
-              这类 3 位 hex + 路径点仍会命中，#1234/#12345 等非法长度不命中
+              这类 3 位 hex + 路径点也会放行，#1234/#12345 等非法长度不命中
   rgb-func    rgb( / rgba(（形态前无字母，srgb( 不命中）
   px-literal  数字+px；0px / 0.0px / -0px 零值豁免；calc(...) 括号表达式整段豁免
 白名单: *.test.* 文件、路径段 src/theme/tokens.ts（token 真源）不扫描
 排除目录: node_modules/ .umi*/ dist/ coverage/ __pycache__/；仅扫 .ts/.tsx
 退出码: 0 干净 / 1 存在违例 / 2 用法或 IO 错误（缺参数/目标不存在/扫描面零文件）"""
-
-
-class FileScanError(Exception):
-    """单文件读取失败——记入 errors，扫描继续，最终退出码 2。"""
 
 
 def mask_calc_spans(line: str) -> str:
@@ -133,37 +136,10 @@ def is_whitelisted(path: Path) -> bool:
     return ".test." in path.name or path.parts[-len(TOKEN_SOURCE_SEGMENTS):] == TOKEN_SOURCE_SEGMENTS
 
 
-def iter_scan_files(root: Path):
-    """确定性收集（目录与文件名排序）；白名单与排除目录在收集期剔除。"""
-    if root.is_file():
-        if root.suffix.lower() in SCAN_EXTENSIONS and not is_whitelisted(root):
-            yield root
-        return
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(
-            d for d in dirnames
-            if d not in EXCLUDED_DIR_NAMES and not d.startswith(EXCLUDED_DIR_PREFIXES)
-        )
-        for name in sorted(filenames):
-            path = Path(dirpath) / name
-            if path.suffix.lower() not in SCAN_EXTENSIONS or is_whitelisted(path):
-                continue
+def iter_scan_files(root: Path, errors: list[dict]) -> Iterator[Path]:
+    for path in iter_files(root, EXCLUDED_DIR_NAMES, errors):
+        if path.suffix.lower() in SCAN_EXTENSIONS and not is_whitelisted(path):
             yield path
-
-
-def read_source(path: Path) -> str:
-    try:
-        raw = path.read_bytes()
-    except OSError as exc:
-        raise FileScanError(f"读取失败: {exc.strerror or exc}") from exc
-    if raw.startswith(codecs.BOM_UTF16_LE) or raw.startswith(codecs.BOM_UTF16_BE):
-        try:
-            return raw.decode("utf-16").replace("\r\n", "\n")
-        except UnicodeDecodeError as exc:
-            raise FileScanError(f"UTF-16 解码失败: {exc}") from exc
-    if b"\0" in raw[:8192]:
-        raise FileScanError("源码前 8192 字节含 NUL（二进制或未知编码），拒绝按空内容扫描")
-    return raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
 
 
 def scan(root: Path) -> tuple[list[dict], list[dict], int]:
@@ -171,7 +147,7 @@ def scan(root: Path) -> tuple[list[dict], list[dict], int]:
     findings: list[dict] = []
     errors: list[dict] = []
     scanned = 0
-    for path in iter_scan_files(root):
+    for path in iter_scan_files(root, errors):
         scanned += 1
         try:
             findings.extend(scan_lines(path, read_source(path)))
@@ -222,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     findings, errors, scanned = scan(target)
-    status = "error" if errors or scanned == 0 else ("dirty" if findings else "clean")
+    status = result_status(findings, errors, scanned)
     counts: dict[str, int] = {}
     for finding in findings:
         counts[finding["rule_id"]] = counts.get(finding["rule_id"], 0) + 1
@@ -234,9 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         ))
     else:
         print(render_human(findings, errors, scanned, status))
-    if status == "error":
-        return 2
-    return 1 if findings else 0
+    return {"clean": 0, "dirty": 1}.get(status, 2)
 
 
 if __name__ == "__main__":

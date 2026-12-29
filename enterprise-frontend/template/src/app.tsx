@@ -124,9 +124,9 @@ export const request: RequestConfig = {
       // Bearer 只附同源请求：外域（地图服务、第三方 API）不带用户凭证。
       const token = localStorage.getItem(TOKEN_KEY);
       if (token && isSameOrigin(config.baseURL) && isSameOrigin(config.url)) {
-        config.headers = {
-          ...config.headers,
-          Authorization: `Bearer ${token}`,
+        return {
+          ...config,
+          headers: { ...config.headers, Authorization: `Bearer ${token}` },
         };
       }
       return config;

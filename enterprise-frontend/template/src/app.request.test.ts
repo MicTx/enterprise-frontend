@@ -26,7 +26,13 @@ beforeEach(() => {
   mockedGetIntl.mockReturnValue(intlFor('zh-CN'));
 });
 
-type Interceptor = (config: Record<string, any>) => Record<string, any>;
+interface InterceptorConfig {
+  baseURL: string;
+  url: string;
+  headers: Record<string, string>;
+}
+
+type Interceptor = (config: InterceptorConfig) => InterceptorConfig;
 
 const intercept = request.requestInterceptors?.[0] as unknown as Interceptor;
 const handleError = (error: unknown, opts?: unknown) =>
@@ -52,6 +58,22 @@ describe('运行时请求配置', () => {
       const foreign = intercept({ baseURL: '/api', url, headers: {} });
       expect(foreign.headers.Authorization).toBeUndefined();
     }
+  });
+
+  it('复用原始配置时不保留上一次注入的认证头', () => {
+    localStorage.setItem('token', 't-1');
+    const input = {
+      baseURL: '/api',
+      url: '/me',
+      headers: { Accept: 'application/json' },
+    };
+    expect(intercept(input).headers).toEqual({
+      Accept: 'application/json',
+      Authorization: 'Bearer t-1',
+    });
+    expect(input.headers).toEqual({ Accept: 'application/json' });
+    const other = intercept({ ...input, url: 'https://tiles.example/x' });
+    expect(other.headers.Authorization).toBeUndefined();
   });
 
   it('无 token 不附 Authorization', () => {

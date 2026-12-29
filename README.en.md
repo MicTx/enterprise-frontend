@@ -2,7 +2,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-[v1.9.0](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.9.0)
+[v1.9.1](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.9.1)
 
 A spec and runnable template for enterprise admin frontends. Design from user needs and verify the task in a browser.
 
@@ -31,30 +31,22 @@ reading path; new interfaces and changes to a main task entry point require brow
 
 ## Archive recipients: install, use and start a project
 
-These instructions apply to both this public snapshot and the release archives.
+Run from the root of this public repository or the fully extracted archive. Use Bash 3.2+ and Python 3.9+. Keep `scripts/delivery/` beside `install.sh`.
 
 ### Install
 
-Host-agnostic — no host directory is auto-detected; it installs where you
-point it:
-
 ```bash
-# From the archive root (source = the bundled enterprise-frontend/ directory)
-./install.sh <target-dir>
-
-./install.sh <target-dir> --dry-run   # preview actions, no writes
-./install.sh <target-dir> --force     # replace even when content differs
-./install.sh --help                   # full usage and exit codes
+target="$HOME/skills"                # choose your host’s directory
+bash install.sh "$target" --dry-run  # check the source without writing
+bash install.sh "$target"
+bash install.sh --help
 ```
 
-The install location is always `<target-dir>/enterprise-frontend/`;
-re-installing identical content prints `already up to date`; replacing an old
-install keeps a backup by default. Requires bash >= 3.2, python3 >= 3.9,
-coreutils.
+The installer writes to `$target/enterprise-frontend/`. Identical content prints `already up to date`. Use `--force` to reinstall it. Changes trigger an upgrade with a backup by default. `--no-backup` removes the old version only after verification. If rollback fails, the error names the backup path.
 
 ### Using it in a host session
 
-Add `<target-dir>/enterprise-frontend` to the host’s skill search path. In a fresh session, give an action and target, such as “Review orders” or “Fix lost focus after order search”. If the host does not activate the skill, use these Claude Code commands.
+Add `$target/enterprise-frontend` to the host’s skill search path. In a fresh session, give an action and target, such as “Review orders” or “Fix lost focus after order search”. If the host does not activate the skill, use these Claude Code commands.
 
 | Command | What it does |
 | --- | --- |
@@ -67,8 +59,8 @@ On hosts without slash commands, explicitly select `enterprise-frontend` and ent
 ### Verify the install
 
 ```bash
-cd <target-dir>/enterprise-frontend
-python3 scripts/ban_scan.py template/   # ban self-scan → RESULT: clean
+(cd "$target/enterprise-frontend" && python3 scripts/ban_scan.py template/)
+# Exit 0 with RESULT: clean
 ```
 
 ### Starting from scratch
@@ -81,7 +73,7 @@ cp -r enterprise-frontend/template/ my-admin
 cd my-admin && npm install
 ```
 
-See `template/README.md` for details.
+See the [template guide](enterprise-frontend/template/README.md).
 
 ## The spec system
 
@@ -93,7 +85,7 @@ See `template/README.md` for details.
 | [Visual acceptance](enterprise-frontend/references/visual-review.md#任务路径验收) | How to verify the first screen, operation results, and return state |
 
 The methodology layer of `SKILL.md` is the only loading route; models can browse topics from [llms.txt](enterprise-frontend/llms.txt).
-Ban definitions and the three-party experience ledger live in [engineering](enterprise-frontend/references/engineering.md).
+Ban definitions and the three-party experience ledger (UX, DX, AX) live in [engineering](enterprise-frontend/references/engineering.md).
 
 ## License & distribution
 

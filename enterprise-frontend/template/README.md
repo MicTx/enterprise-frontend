@@ -52,15 +52,15 @@ npm run preview    # 预览构建产物
 项目查看者在列表里按名称或负责人定位对象，直接从名称打开详情，关闭后接着处理当前检索结果。
 管理者在同一个列表新建、编辑和删除。表单保留未保存输入，删除确认默认聚焦取消。
 
-| 决策 | 模板落点 |
-| --- | --- |
-| 一项查询对应一份结果，工具与列表同区 | [Projects](src/pages/projects/Projects.tsx) 用 `rows=[1]`、`cols=[1]` 的唯一 Cell 和 `flush` Card，搜索与新建在卡头，滚动归表体 |
-| 让查看入口跟着对象 | [ProjectsTable](src/pages/projects/ProjectsTable.tsx) 用受控 `ProTable`，名称为可键盘触发的按钮。操作列只提供有权限的编辑、删除 |
-| 保持上下文 | [ProjectDetailDrawer](src/pages/projects/ProjectDetailDrawer.tsx) 以 `Drawer` 和 `Descriptions` 查看对象，[ProjectFormModal](src/pages/projects/ProjectFormModal.tsx) 用 `Modal` 和 `Form` 就地写入 |
-| 反馈与恢复 | 首屏骨架、空态分流、就地错误和重试，旧行占位时禁用操作。关闭详情归还触发焦点，触发元素失效时回到搜索 |
+| 决策                                 | 模板落点                                                                                                                                                                                            |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 一项查询对应一份结果，工具与列表同区 | [Projects](src/pages/projects/Projects.tsx) 用 `rows=[1]`、`cols=[1]` 的唯一 Cell 和 `flush` Card，搜索与新建在卡头，滚动归表体                                                                     |
+| 让查看入口跟着对象                   | [ProjectsTable](src/pages/projects/ProjectsTable.tsx) 用受控 `ProTable`，名称为可键盘触发的按钮。操作列只提供有权限的编辑、删除                                                                     |
+| 保持上下文                           | [ProjectDetailDrawer](src/pages/projects/ProjectDetailDrawer.tsx) 以 `Drawer` 和 `Descriptions` 查看对象，[ProjectFormModal](src/pages/projects/ProjectFormModal.tsx) 用 `Modal` 和 `Form` 就地写入 |
+| 反馈与恢复                           | 首屏骨架、空态分流、就地错误和重试，旧行占位时禁用操作。关闭详情归还触发焦点，触发元素失效时回到搜索                                                                                                |
 
-用 `npm run e2e -- e2e/project-interactions.spec.ts e2e/smoke.spec.ts` 验证桌面列表可打开对象、
-Esc 返回仍保留查询和焦点、只读角色可查看，以及表单和危险操作的安全路径。仅移动端项目在命令前加 `MOBILE=1` 验证手机首屏与触控。
+用 `npm run e2e -- e2e/project-interactions.spec.ts e2e/smoke.spec.ts` 验证桌面列表、只读角色查看详情、表单保稿和删除确认。`e2e/motion.spec.ts` 另测减动效下关闭抽屉后的焦点归还。
+仅移动端项目在前一条命令前加 `MOBILE=1`，加验手机首屏、触控和窄屏按 Esc 返回后保留查询与焦点。
 
 ## 边界说明
 

@@ -34,7 +34,9 @@ Cell、一 Cell 多卡、Card 套 Card 均违规。细则见 `references/layout-
 - 模板请求运行时配置的真源是 `template/src/app.tsx` 的 `request` 导出；`baseURL`、
   认证拦截器与 401 处理不能放回 `template/config/config.ts`，后者的 `request` 只配置
   `dataField`。请求约定见 `references/data-layer.md`。
-- `install.sh` 与 `scripts/build_package.py` 均按 `manifest.json` 的 `runtime` 白名单收集。
+- `install.sh` 与 `scripts/build_package.py` 通过 `scripts/delivery/runtime.py` 共用清单解析和收集。
+  归档根 `scripts/delivery/` 只包含安装支持文件。`scripts/scan_io.py` 是两支扫描器的运行依赖，
+  新增依赖要同步 `manifest.json` 和宿主评测 `evals/host_delivery/run_case.py` 的 `SKILL_INPUTS`。
   从本仓库根目录安装或打包时，runtime 目录内新增的交付文件须先 `git add`；未跟踪且未忽略
   的文件会导致拒绝。不要将两者的 Git 判定泛化为一致：安装器支持受跟踪的 monorepo 子目录源，
   打包器的 Git 跟踪模式仅在源目录为仓库顶层时启用。

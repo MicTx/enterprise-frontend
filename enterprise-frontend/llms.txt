@@ -23,6 +23,11 @@
 - [组件开发与复用](references/engineering.md#组件开发与复用): 基础与 Pro 组件的开发、接线与测试边界。
 - [模板](template/README.md): 可运行基座；项目列表、创建编辑与详情是组合示例。
 - [主题与 token](references/design-tokens.md): 视觉参数与语义状态的真源纪律。
+- [请求与服务端状态](references/data-layer.md)说明请求通道、缓存键和错误恢复。
+- [公开页面](references/public-pages.md)仅用于公开展示、转化和内容真实性检查。
+- [地图图层与渲染预算](references/map-layers.md)用于 GIS 数据选型、图层配置和性能约束。
+- [地图交互与资产](references/map-interaction.md)用于地图工具、交互状态和资源部署。
+- [状态转换与动效](references/state-transitions.md)用于显隐、反馈、加载和运行时测量。
 
 ## 视觉验收层
 

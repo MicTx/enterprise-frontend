@@ -37,21 +37,28 @@ scanned, counts, findings, errors}。退出码：0 干净（仅剩 warn/豁免�
 from __future__ import annotations
 
 import argparse
-import codecs
 import json
-import os
 import re
 import sys
+from collections.abc import Iterator
 from datetime import date
 from fnmatch import fnmatch
 from pathlib import Path
+
+# A CLI scan must leave the installation and frozen evaluation inputs untouched.
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    from scan_io import FileScanError, iter_files, read_source, result_status
+finally:
+    sys.path.pop(0)
 
 CODE_EXTENSIONS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}
 STYLE_EXTENSIONS = {".less", ".css"}
 MARKUP_EXTENSIONS = {".html", ".htm", ".ejs"}
 DEP_SECTIONS = ("dependencies", "devDependencies", "optionalDependencies")
 EXCLUDED_DIR_NAMES = {"node_modules", "dist", "coverage", ".git"}
-EXCLUDED_DIR_PREFIXES = (".umi",)
 EXCLUDED_FILE_NAMES = {"package-lock.json"}
 MAX_FILE_BYTES = 2 * 1024 * 1024
 SNIPPET_MAX_CHARS = 120
@@ -79,16 +86,12 @@ class UsageError(Exception):
     """用法/IO 错误——对应退出码 2。"""
 
 
-class FileScanError(Exception):
-    """单文件读取/解析失败——记入 errors，扫描继续，最终退出码 2。"""
-
-
 def load_rules(path: Path) -> list[dict]:
     if not path.is_file():
         raise UsageError(f"规则表不存在: {path}")
     try:
         table = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise UsageError(f"规则表无法解析: {exc}") from exc
     if not isinstance(table, dict) or table.get("schema_version") != 1:
         raise UsageError("规则表 schema 不识: schema_version 必须为 1")
@@ -104,7 +107,7 @@ def load_rules(path: Path) -> list[dict]:
         if not isinstance(rule_id, str) or not rule_id:
             raise UsageError(f"规则表 schema 不识: {where}.id 必须为非空字符串")
         kind = rule.get("kind")
-        if kind not in valid_kinds:
+        if not isinstance(kind, str) or kind not in valid_kinds:
             raise UsageError(f"规则表 schema 不识: {where}（{rule_id}）kind 未知: {kind!r}")
         if "scan" in rule and not isinstance(rule["scan"], bool):
             raise UsageError(f"规则表 schema 不识: {where}（{rule_id}）.scan 必须为布尔值")
@@ -126,7 +129,7 @@ def load_waivers(path: Path, known_rule_ids: set[str]) -> list[dict]:
         raise UsageError(f"豁免台账不存在: {path}")
     try:
         ledger = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise UsageError(f"豁免台账无法解析: {exc}") from exc
     if not isinstance(ledger, list):
         raise UsageError("豁免台账 schema 不识: 顶层必须为数组")
@@ -149,31 +152,22 @@ def load_waivers(path: Path, known_rule_ids: set[str]) -> list[dict]:
     return waivers
 
 
-def iter_target_files(root: Path):
-    """按扫描面收集 (path, fileclass)；确定性：目录与文件名排序。"""
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(
-            d for d in dirnames
-            if d not in EXCLUDED_DIR_NAMES and not d.startswith(EXCLUDED_DIR_PREFIXES)
-        )
-        for name in sorted(filenames):
-            path = Path(dirpath) / name
-            if name in EXCLUDED_FILE_NAMES or ".min." in name:
+def iter_target_files(root: Path, errors: list[dict]) -> Iterator[tuple[Path, str]]:
+    single = root.is_file()
+    for path in iter_files(root, EXCLUDED_DIR_NAMES, errors):
+        fileclass = classify(path)
+        if not fileclass:
+            continue
+        if not single:
+            if path.name in EXCLUDED_FILE_NAMES or ".min." in path.name:
                 continue
             try:
                 if path.stat().st_size > MAX_FILE_BYTES:
                     continue
-            except OSError:
+            except OSError as exc:
+                errors.append({"path": str(path), "error": f"读取文件属性失败: {exc}"})
                 continue
-            suffix = path.suffix.lower()
-            if name == "package.json":
-                yield path, "deps"
-            elif suffix in CODE_EXTENSIONS:
-                yield path, "code"
-            elif suffix in STYLE_EXTENSIONS:
-                yield path, "style"
-            elif suffix in MARKUP_EXTENSIONS:
-                yield path, "markup"
+        yield path, fileclass
 
 
 def classify(path: Path) -> str | None:
@@ -184,21 +178,6 @@ def classify(path: Path) -> str | None:
         if suffix in extensions:
             return fileclass
     return None
-
-
-def read_source(path: Path) -> str:
-    try:
-        raw = path.read_bytes()
-    except OSError as exc:
-        raise FileScanError(f"读取失败: {exc.strerror or exc}") from exc
-    if raw.startswith(codecs.BOM_UTF16_LE) or raw.startswith(codecs.BOM_UTF16_BE):
-        try:
-            return raw.decode("utf-16").replace("\r\n", "\n")
-        except UnicodeDecodeError as exc:
-            raise FileScanError(f"UTF-16 解码失败: {exc}") from exc
-    if b"\0" in raw[:8192]:
-        raise FileScanError("源码前 8192 字节含 NUL（二进制或未知编码），拒绝按空内容扫描")
-    return raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
 
 
 def load_manifest_deps(text: str) -> list[str]:
@@ -343,12 +322,7 @@ def scan(root: Path, rules: list[dict]) -> tuple[list[dict], list[dict], int]:
     errors: list[dict] = []
     scanned = 0
     active = [rule for rule in rules if rule.get("scan")]
-    if root.is_file():
-        fileclass = classify(root)
-        targets = [(root, fileclass)] if fileclass else []
-    else:
-        targets = iter_target_files(root)
-    for path, fileclass in targets:
+    for path, fileclass in iter_target_files(root, errors):
         applicable = [rule for rule in active if fileclass in rule.get("applies_to", [])]
         if not applicable:
             continue
@@ -364,12 +338,6 @@ def scan(root: Path, rules: list[dict]) -> tuple[list[dict], list[dict], int]:
             errors.append({"path": str(path), "error": str(exc)})
         findings.extend(file_findings)
     return findings, errors, scanned
-
-
-def result_status(findings: list[dict], errors: list[dict], scanned: int) -> str:
-    if errors or scanned == 0:
-        return "error"
-    return "dirty" if findings else "clean"
 
 
 def rule_severity(rule: dict) -> str:

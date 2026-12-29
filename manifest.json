@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "skill": "enterprise-frontend",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "requires": {
     "python": ">=3.9",
     "bash": ">=3.2"
@@ -13,6 +13,7 @@
     "THIRD_PARTY_NOTICES.md",
     "references",
     "template",
+    "scripts/scan_io.py",
     "scripts/ban_scan.py",
     "scripts/ban_rules.json",
     "scripts/visual_review_check.py",

@@ -233,7 +233,7 @@ ProTable / Modal+Form / Descriptions / Empty / Alert 的选型遵循 layout-syst
 - **放行清单与路由真源同步**：路由弹层走放行清单机制（`ALLOWED_ROUTE_PREFIXES` 类），
   清单必须与路由真源保持同步，并有一致性测试守卫；漏配新路由 = 静默失败。
 - **实现边界**：弹层内部用 MemoryRouter 渲染是允许的实现模式；页面路由/导航禁用
-  第三方路由库的禁令语义见 [engineering](engineering.md) B2（命名导出黑名单）。
+  第三方路由库的禁令和导入白名单见[工程规约](engineering.md) B2。
 
 ## 菜单与路由接线
 

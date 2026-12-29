@@ -6,6 +6,20 @@ The format follows Keep a Changelog headings so the packaging step can extract v
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-29
+
+### Changed
+
+- 整理维护手册和调研目录，补齐主题索引，校正双语安装说明、归档链接、规则追溯与模板验收范围。
+- 公开页面章节的内容真实性要求与 `THIRD_PARTY_NOTICES.md` 中的第三方许可边界保持不变。
+- 安装与打包共享清单解析和文件收集。归档需保留安装入口旁的 `scripts/delivery/`。本地与 CI 统一使用 `scripts/gate.sh` 的命令清单。
+
+### Fixed
+
+- 安装失败或中断时恢复旧版，`--no-backup` 在校验后生效。构建失败隔离旧产物并报告恢复位置。
+- 模板请求拦截器通过新对象附加同源认证头，复用原始配置时不会残留上次注入的凭据。
+- 修复扫描器遗漏不可读目录、快照清单校验不一致、索引写入失败损坏旧文件及自检输入缺失误判的问题。
+
 ## [1.9.0] - 2026-12-18
 
 ### Changed

@@ -2,7 +2,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-[v1.9.0](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.9.0)
+[v1.9.1](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.9.1)
 
 企业级中后台前端规范与可运行模板。按需求设计页面，再用真实浏览器验收用户路径。
 
@@ -29,28 +29,22 @@
 
 ## 归档接收方：安装、使用与新建项目
 
-本节适用于此公开快照和发布归档。
+从此公开仓库的根目录或完整解包后的归档根目录运行。需要 Bash 3.2+ 和 Python 3.9+。请保留 `install.sh` 旁的 `scripts/delivery/`。
 
 ### 安装
 
-宿主无关——不探测任何特定宿主目录，只安装到你指定的位置：
-
 ```bash
-# 解包后在归档根目录执行（源 = 归档内 enterprise-frontend/ 目录）
-./install.sh <目标目录>
-
-./install.sh <目标目录> --dry-run   # 预览动作，不写盘
-./install.sh <目标目录> --force     # 内容不同也强制替换
-./install.sh --help                 # 完整用法与退出码
+target="$HOME/skills"                # 可改为宿主使用的目录
+bash install.sh "$target" --dry-run  # 校验清单和来源，不写盘
+bash install.sh "$target"
+bash install.sh --help
 ```
 
-安装落点固定为 `<目标目录>/enterprise-frontend/`；重复安装相同内容输出
-`already up to date`；替换旧安装默认保留备份。依赖：bash ≥3.2、
-python3 ≥3.9、coreutils。
+安装到 `$target/enterprise-frontend/`。内容相同会显示 `already up to date`，加 `--force` 可强制重装。内容不同会自动更新并保留旧版备份。`--no-backup` 在装后校验通过后才清除旧版。安装失败时检查错误信息，回滚失败会显示备份路径。
 
 ### 在宿主会话中使用
 
-将 `<目标目录>/enterprise-frontend` 加入宿主技能搜索路径，新会话只需说「动作 + 对象」，如「只审查订单页」或「修复订单页搜索后焦点丢失」。宿主未自动触发时，Claude Code 可用以下指令。
+将 `$target/enterprise-frontend` 加入宿主技能搜索路径，新会话只需说「动作 + 对象」，如「只审查订单页」或「修复订单页搜索后焦点丢失」。宿主未自动触发时，Claude Code 可用以下指令。
 
 | 指令 | 会做什么 |
 | --- | --- |
@@ -63,8 +57,8 @@ python3 ≥3.9、coreutils。
 ### 验证安装
 
 ```bash
-cd <目标目录>/enterprise-frontend
-python3 scripts/ban_scan.py template/   # 禁令自扫 → RESULT: clean
+(cd "$target/enterprise-frontend" && python3 scripts/ban_scan.py template/)
+# 退出码 0，末行 RESULT: clean
 ```
 
 ### 从零新建项目
@@ -76,7 +70,7 @@ cp -r enterprise-frontend/template/ my-admin
 cd my-admin && npm install
 ```
 
-详见 `template/README.md`。
+详见[模板说明](enterprise-frontend/template/README.md)。
 
 ## 规范体系
 
@@ -88,7 +82,7 @@ cd my-admin && npm install
 | [视觉验收](enterprise-frontend/references/visual-review.md#任务路径验收) | 如何验证首屏、操作结果和返回状态 |
 
 `SKILL.md` 的方法论层是唯一加载路由，模型可从 [llms.txt](enterprise-frontend/llms.txt) 浏览主题。
-禁令定义与三方体验账见 [工程规约](enterprise-frontend/references/engineering.md)。
+禁令定义与三方体验账（UX、DX、AX）见[工程规约](enterprise-frontend/references/engineering.md)。
 
 ## 许可与分发
 
