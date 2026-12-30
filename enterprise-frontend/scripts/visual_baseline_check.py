@@ -2,7 +2,7 @@
 """visual_baseline_check.py — 视觉回归基线比对器（stdlib PNG 逐像素比对）。
 
 把 references/visual-review.md §基线回归机制 的比对语义落成可执行规则：
-- 比对政策只读复用 visual_review_check.alpha_aware_equal：同 RGB 异 alpha 判
+- 比对政策只读复用 checks.evidence.alpha_aware_equal：同 RGB 异 alpha 判
   不等，三通道输入退化为 RGB 比较；**尺寸不一致默认判失败**（输出期望 vs 实际
   尺寸）；
 - 差异像素占比 > threshold（默认 0.001 = 0.1%）判失败；逐图报告差异像素数、
@@ -15,7 +15,7 @@
 两种模式（--manifest 可与比对模式同用；校验模式必须与 --validate-only 搭配）：
 - 比对：--baseline <dir> --capture <dir> [--manifest <path>] [--threshold N] [--json]
   ——先加载并校验 manifest（缺省 <baseline>/manifest.json，含图集与环境元数据），
-  再遍历基线目录全部 PNG（文件名排序），在 capture 目录找同名文件逐图比对；
+  按清单逐图比较 baseline 与 capture 的相同相对路径，拒绝未登记的顶层 PNG；
   缺 manifest、manifest 结构错误、基线图缺失或 sha256 不一致均退出 2，基线目录
   零 PNG 视为用法错误。
 - 校验：--manifest <path> --validate-only——校验 manifest 结构（schema_version、
@@ -49,17 +49,30 @@ import sys
 import zlib
 from pathlib import Path
 
-try:  # 脚本直跑时 sys.path[0] 即 scripts/ 目录，比对政策就近复用
-    from visual_review_check import alpha_aware_equal
-except ImportError:  # 作为模块被导入（如测试加载器）时回退到脚本同目录
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from visual_review_check import alpha_aware_equal
+# Keep isolated CLI and importlib callers independent of the working directory.
+_saved_bytecode = sys.dont_write_bytecode
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    from checks.evidence import alpha_aware_equal, checked_file, is_sha256
+    from checks.io import is_schema_v1, read_json, safe_relative_path, sha256_of
+finally:
+    sys.path.pop(0)
+    sys.dont_write_bytecode = _saved_bytecode
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 SUPPORTED_COLOR_TYPES = {2: 3, 6: 4}  # color_type -> 通道数（RGB / RGBA）
 DEFAULT_THRESHOLD = 0.001
 DIFF_SAMPLE_LIMIT = 10
-MANIFEST_REQUIRED_KEYS = ("schema_version", "version", "source_pack", "viewport", "environment", "source_commit", "images")
+MANIFEST_REQUIRED_KEYS = (
+    "schema_version",
+    "version",
+    "source_pack",
+    "viewport",
+    "environment",
+    "source_commit",
+    "images",
+)
 IMAGE_REQUIRED_KEYS = ("file", "route", "theme", "locale", "sha256")
 ENV_REQUIRED_KEYS = ("viewport", "dpr", "browser", "os", "font_env", "engine", "page_scale")
 RESPONSIVE_BREAKPOINT_NAMES = ("xl", "lg", "md", "sm")
@@ -234,37 +247,21 @@ def compare_images(
     return diff, total, samples
 
 
-def load_png(path: Path) -> tuple[int, int, int, list[bytes]]:
+def load_png(path: Path, expected_sha256: str | None = None) -> tuple[int, int, int, list[bytes]]:
     try:
         data = path.read_bytes()
     except OSError as exc:
         raise UsageError(f"文件读取失败: {path} ({exc})") from exc
+    # Verify the exact bytes passed to the decoder, even if the file changed
+    # after manifest validation.
+    if expected_sha256 is not None and hashlib.sha256(data).hexdigest() != expected_sha256.lower():
+        raise UsageError(f"基线 sha256 与比对内容不一致: {path}")
     return decode_png(data, origin=path.name)
 
 
 # ---------------------------------------------------------------------------
 # manifest 校验（--validate-only）
 # ---------------------------------------------------------------------------
-
-
-def _clean_relpath(value) -> str | None:
-    """manifest 内文件路径安全形态：相对、正斜杠、无 `..` 段。"""
-    if not isinstance(value, str) or not value.strip():
-        return None
-    if "\\" in value or value.startswith("/") or value.startswith("~"):
-        return None
-    parts = value.split("/")
-    if any(part in {"", ".", ".."} for part in parts):
-        return None
-    return value
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(65536), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _validate_responsive_entry(
@@ -280,9 +277,7 @@ def _validate_responsive_entry(
     breakpoint = image.get("breakpoint")
     viewport = image.get("viewport")
     if not isinstance(breakpoint, str) or breakpoint not in RESPONSIVE_BREAKPOINT_NAMES:
-        errors.append(
-            f"{label}.breakpoint 必须为 {'/'.join(RESPONSIVE_BREAKPOINT_NAMES)} 之一"
-        )
+        errors.append(f"{label}.breakpoint 必须为 {'/'.join(RESPONSIVE_BREAKPOINT_NAMES)} 之一")
     match = VIEWPORT_RE.fullmatch(viewport) if isinstance(viewport, str) else None
     if match is None:
         errors.append(f"{label}.viewport 必须为 <宽>x<高>（如 375x900）")
@@ -292,11 +287,13 @@ def _validate_responsive_entry(
     except (OSError, PngFormatError) as exc:
         errors.append(f"{label}.file PNG 读取/解码失败: {rel} ({exc})")
         return
-    expected = (int(match.group(1)), int(match.group(2)))
+    try:
+        expected = (int(match.group(1)), int(match.group(2)))
+    except ValueError:
+        errors.append(f"{label}.viewport 尺寸数值非法")
+        return
     if (width, height) != expected:
-        errors.append(
-            f"{label}.viewport 与 PNG 实际尺寸不一致: {viewport} != {width}x{height}"
-        )
+        errors.append(f"{label}.viewport 与 PNG 实际尺寸不一致: {viewport} != {width}x{height}")
 
 
 def validate_manifest(record, root: Path) -> tuple[list[str], list[str]]:
@@ -316,7 +313,7 @@ def validate_manifest(record, root: Path) -> tuple[list[str], list[str]]:
     for key in MANIFEST_REQUIRED_KEYS:
         if key not in record:
             errors.append(f"缺必需字段 {key}")
-    if record.get("schema_version") != 1:
+    if not is_schema_v1(record.get("schema_version")):
         errors.append("schema_version 必须为 1")
     for key in ("version", "source_pack", "viewport"):
         value = record.get(key)
@@ -351,9 +348,9 @@ def validate_manifest(record, root: Path) -> tuple[list[str], list[str]]:
             if not isinstance(value, str) or not value.strip():
                 errors.append(f"{label}.{key} 必须为非空字符串")
         digest = image.get("sha256")
-        if not isinstance(digest, str) or len(digest) != 64:
+        if not is_sha256(digest):
             errors.append(f"{label}.sha256 必须为 64 位 hex 摘要")
-        rel = _clean_relpath(image.get("file"))
+        rel = safe_relative_path(image.get("file"))
         if rel is None:
             errors.append(f"{label}.file 必须为安全相对路径（正斜杠、无 .. 与绝对路径）")
             continue
@@ -361,19 +358,24 @@ def validate_manifest(record, root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"{label}.file 重复: {rel}")
             continue
         seen.add(rel)
-        target = root / rel
-        if not target.is_file():
+        try:
+            target = checked_file(root, rel)
+        except FileNotFoundError:
             errors.append(f"{label}.file 不存在: {rel}")
             continue
-        if isinstance(digest, str) and len(digest) == 64:
-            try:
-                actual = _sha256(target)
-            except OSError as exc:
-                errors.append(f"{label}.file 读取失败: {rel} ({exc})")
-                continue
-            if actual != digest.lower():
-                errors.append(f"{label}.sha256 与磁盘内容不一致: {rel}")
-                continue
+        except (OSError, ValueError) as exc:
+            errors.append(f"{label}.file 非法或读取失败: {rel} ({exc})")
+            continue
+        if not is_sha256(digest):
+            continue
+        try:
+            actual = sha256_of(target)
+        except OSError as exc:
+            errors.append(f"{label}.file 读取失败: {rel} ({exc})")
+            continue
+        if actual != digest.lower():
+            errors.append(f"{label}.sha256 与磁盘内容不一致: {rel}")
+            continue
         _validate_responsive_entry(image, label, target, rel, errors)
         if any(error.startswith(f"{label}.") for error in errors):
             continue
@@ -441,24 +443,26 @@ def main(argv=None) -> int:
             print(f"usage error: manifest 不存在: {manifest_path}", file=sys.stderr)
             return 2
         try:
-            record = json.loads(manifest_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            record = read_json(manifest_path)
+        except (OSError, ValueError) as exc:
             print(f"usage error: manifest 无法解析: {exc}", file=sys.stderr)
             return 2
         oks, errors = validate_manifest(record, manifest_path.resolve().parent)
         raw_images = record.get("images") if isinstance(record, dict) else []
+        if not isinstance(raw_images, list):
+            raw_images = []
         if args.json:
-            print(json.dumps(
-                {
-                    "status": "ok" if not errors else "invalid",
-                    "manifest": str(manifest_path),
-                    "images": [
-                        {"file": rel, "status": "ok"} for rel in oks
-                    ],
-                    "errors": errors,
-                },
-                ensure_ascii=False,
-            ))
+            print(
+                json.dumps(
+                    {
+                        "status": "ok" if not errors else "invalid",
+                        "manifest": str(manifest_path),
+                        "images": [{"file": rel, "status": "ok"} for rel in oks],
+                        "errors": errors,
+                    },
+                    ensure_ascii=False,
+                )
+            )
         else:
             _print_validate_report(oks, errors, images=raw_images or [])
         return 2 if errors else 0
@@ -471,40 +475,71 @@ def main(argv=None) -> int:
     if not capture_dir.is_dir():
         print(f"usage error: 复采目录不存在: {capture_dir}", file=sys.stderr)
         return 2
-    baseline_pngs = sorted(
-        p for p in baseline_dir.iterdir() if p.is_file() and p.suffix.lower() == ".png"
-    )
-    if not baseline_pngs:
-        print(f"usage error: 基线目录无 PNG: {baseline_dir}", file=sys.stderr)
+    try:
+        top_level_pngs = {p.name for p in baseline_dir.iterdir() if p.suffix.lower() == ".png"}
+    except OSError as exc:
+        print(f"usage error: 基线目录读取失败: {exc}", file=sys.stderr)
         return 2
     manifest_path = args.manifest if args.manifest is not None else baseline_dir / "manifest.json"
     if not manifest_path.is_file():
-        print(f"usage error: 比对模式需要基线 manifest，未找到: {manifest_path}", file=sys.stderr)
+        if not top_level_pngs and args.manifest is None:
+            print(f"usage error: 基线目录无 PNG: {baseline_dir}", file=sys.stderr)
+        else:
+            print(
+                f"usage error: 比对模式需要基线 manifest，未找到: {manifest_path}", file=sys.stderr
+            )
         return 2
     try:
-        manifest_record = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        manifest_record = read_json(manifest_path)
+    except (OSError, ValueError) as exc:
         print(f"usage error: manifest 无法解析: {exc}", file=sys.stderr)
         return 2
-    _, manifest_errors = validate_manifest(manifest_record, manifest_path.resolve().parent)
+    # An explicitly located manifest still describes files under --baseline.
+    baseline_files, manifest_errors = validate_manifest(manifest_record, baseline_dir)
     if manifest_errors:
+        if not top_level_pngs and not baseline_files:
+            print(f"usage error: 基线目录无 PNG: {baseline_dir}", file=sys.stderr)
         for error in manifest_errors:
             print(f"ERROR: {error}", file=sys.stderr)
         print("RESULT: invalid")
         return 2
 
+    if any(Path(rel).suffix.lower() != ".png" for rel in baseline_files):
+        print("usage error: 比对清单仅支持 PNG 文件", file=sys.stderr)
+        return 2
+    unlisted = top_level_pngs - set(baseline_files)
+    if unlisted:
+        print(
+            f"usage error: 基线 PNG 未在 manifest 登记: {', '.join(sorted(unlisted))}",
+            file=sys.stderr,
+        )
+        return 2
+    if not baseline_files:
+        print(f"usage error: 基线目录无 PNG: {baseline_dir}", file=sys.stderr)
+        return 2
+
+    expected_digests = {image["file"]: image["sha256"] for image in manifest_record["images"]}
     entries: list[dict] = []
     failed = False
-    for png in baseline_pngs:
-        capture_path = capture_dir / png.name
-        if not capture_path.is_file():
-            entries.append({"file": png.name, "status": "missing"})
+    for rel in sorted(baseline_files):
+        try:
+            png = checked_file(baseline_dir, rel)
+        except (OSError, ValueError) as exc:
+            print(f"usage error: 基线文件不可用: {rel} ({exc})", file=sys.stderr)
+            return 2
+        try:
+            capture_path = checked_file(capture_dir, rel)
+        except FileNotFoundError:
+            entries.append({"file": rel, "status": "missing"})
             failed = True
             if not args.json:
-                print(f"{png.name}: missing（capture 目录无同名文件）")
+                print(f"{rel}: missing（capture 目录无同名文件）")
             continue
+        except (OSError, ValueError) as exc:
+            print(f"usage error: 图像路径非法或读取失败: {rel} ({exc})", file=sys.stderr)
+            return 2
         try:
-            base_dec = load_png(png)
+            base_dec = load_png(png, expected_digests[rel])
             cap_dec = load_png(capture_path)
         except PngFormatError as exc:
             print(f"usage error: PNG 格式错误 — {exc}", file=sys.stderr)
@@ -516,7 +551,7 @@ def main(argv=None) -> int:
         wc, hc = cap_dec[0], cap_dec[1]
         if (wb, hb) != (wc, hc):
             entry = {
-                "file": png.name,
+                "file": rel,
                 "status": "fail",
                 "reason": "size-mismatch",
                 "size": {"baseline": [wb, hb], "capture": [wc, hc]},
@@ -532,7 +567,7 @@ def main(argv=None) -> int:
             over = ratio > args.threshold
             failed = failed or over
             entry = {
-                "file": png.name,
+                "file": rel,
                 "status": "fail" if over else "match",
                 "size": {"baseline": [wb, hb], "capture": [wc, hc]},
                 "diff_pixels": diff,
@@ -546,16 +581,18 @@ def main(argv=None) -> int:
 
     status = "fail" if failed else "pass"
     if args.json:
-        print(json.dumps(
-            {
-                "status": status,
-                "baseline": str(baseline_dir),
-                "capture": str(capture_dir),
-                "threshold": args.threshold,
-                "images": entries,
-            },
-            ensure_ascii=False,
-        ))
+        print(
+            json.dumps(
+                {
+                    "status": status,
+                    "baseline": str(baseline_dir),
+                    "capture": str(capture_dir),
+                    "threshold": args.threshold,
+                    "images": entries,
+                },
+                ensure_ascii=False,
+            )
+        )
     else:
         print(f"RESULT: {status}")
     return 1 if failed else 0
@@ -567,10 +604,7 @@ def _human_line(entry: dict, threshold: float) -> str:
     wb, hb = entry["size"]["baseline"]
     wc, hc = entry["size"]["capture"]
     if entry.get("reason") == "size-mismatch":
-        return (
-            f"{entry['file']}: FAIL（尺寸不一致默认判失败 — 期望 {wb}x{hb}，"
-            f"实际 {wc}x{hc}）"
-        )
+        return f"{entry['file']}: FAIL（尺寸不一致默认判失败 — 期望 {wb}x{hb}，实际 {wc}x{hc}）"
     ratio = entry["ratio"]
     diff = entry["diff_pixels"]
     total = entry["total_pixels"]

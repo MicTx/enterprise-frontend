@@ -1,92 +1,61 @@
 # enterprise-frontend
 
-[中文](README.md) | [English](README.en.md)
+A frontend skill, runnable admin template and checks for designing and verifying enterprise workflows.
 
-[v1.9.1](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.9.1)
+[中文](README.md) · [English](README.en.md) · [Skill](enterprise-frontend/SKILL.md) · [Template](enterprise-frontend/template/README.md) · [Changelog](CHANGELOG.md)
 
-A spec and runnable template for enterprise admin frontends. Design from user needs and verify the task in a browser.
+[v1.9.2](https://github.com/MicTx/enterprise-frontend/tree/v1.9.2)
 
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)](./LICENSE)
 
-## Table of Contents
+## Install and verify
 
-- [What this is](#what-this-is)
-- [Scope and scenarios](#scope-and-scenarios)
-- [Archive recipients: install, use and start a project](#archive-recipients-install-use-and-start-a-project)
-- [The spec system](#the-spec-system)
-- [License & distribution](#license--distribution)
-
-## What this is
-
-`enterprise-frontend` provides a four-layer [spec](enterprise-frontend/SKILL.md), a [sample project](enterprise-frontend/template/README.md),
-and verification tools. Start with the user's task, organize the page as Layout → Cell → Card,
-reuse base or Pro components, and verify the entry point, result, and return path. Keep routing,
-navigation, permissions, query keys, and theme tokens in their respective sources of truth.
-
-## Scope and scenarios
-
-Use it to design, change, or review enterprise admin UIs. Load specialized guidance for maps, public
-pages, motion, and screenshot reviews when the task calls for it. Small changes take the shortest
-reading path; new interfaces and changes to a main task entry point require browser evidence.
-
-## Archive recipients: install, use and start a project
-
-Run from the root of this public repository or the fully extracted archive. Use Bash 3.2+ and Python 3.9+. Keep `scripts/delivery/` beside `install.sh`.
-
-### Install
+Use Bash 3.2+ and Python 3.9+. Run these commands at the root of this repository or the fully extracted archive. Keep its adjacent `scripts/` directory intact.
 
 ```bash
-target="$HOME/skills"                # choose your host’s directory
-bash install.sh "$target" --dry-run  # check the source without writing
+target="$HOME/skills"  # Choose the directory your host searches for skills
+bash install.sh "$target" --dry-run
 bash install.sh "$target"
-bash install.sh --help
-```
-
-The installer writes to `$target/enterprise-frontend/`. Identical content prints `already up to date`. Use `--force` to reinstall it. Changes trigger an upgrade with a backup by default. `--no-backup` removes the old version only after verification. If rollback fails, the error names the backup path.
-
-### Using it in a host session
-
-Add `$target/enterprise-frontend` to the host’s skill search path. In a fresh session, give an action and target, such as “Review orders” or “Fix lost focus after order search”. If the host does not activate the skill, use these Claude Code commands.
-
-| Command | What it does |
-| --- | --- |
-| `/enterprise-frontend design project list` | Produce a page shape, layout, four states, and a verification plan without editing application code. |
-| `/enterprise-frontend review src/pages/projects` | Report findings with locations, rules, and evidence. Leave application files untouched. |
-| `/enterprise-frontend revise fix the project dialog's accidental-close behavior` | Apply only the authorized changes and verify them. Do not commit or publish automatically. |
-
-On hosts without slash commands, explicitly select `enterprise-frontend` and enter the same command and target. Read-only instructions take priority. For implementation, ask to build or fix the target without `design` or `review`.
-
-### Verify the install
-
-```bash
 (cd "$target/enterprise-frontend" && python3 scripts/ban_scan.py template/)
-# Exit 0 with RESULT: clean
 ```
 
-### Starting from scratch
+The preview writes nothing. The scan should exit 0 with `RESULT: clean`. Reinstalling identical content prints `already up to date`. Use `--force` to reinstall anyway. Upgrades keep a backup by default. `--no-backup` deletes the old directory, including local changes, once the new install passes verification. If rollback fails, keep the backup named in the error and check the destination before restoring. Run `bash install.sh --help` for all options.
 
-Copy the starter template from the archive (five sources of truth + unified
-request channel + content shell, already compliant):
+## Usage
+
+Add the installation directory to the host’s skill search path. In a new session, name an action and target, such as “Review the project list” or “Fix lost focus after search”. Hosts that support slash commands can invoke the skill directly.
+
+| Command | Result |
+| --- | --- |
+| `/enterprise-frontend design project list` | Design the layout, four states and acceptance path without editing application code |
+| `/enterprise-frontend review src/pages/projects` | Report findings, locations, evidence and gaps in a read-only review |
+| `/enterprise-frontend revise fix accidental project dialog dismissal` | Apply authorized fixes and verify them. Commits and releases require separate authorization |
+
+Keep the project’s routing, navigation, permissions, query keys and theme settings. Organize admin pages as Layout → Cell → Card. Load map, public page, motion and screenshot guidance when needed. New interfaces and changes to primary task entry points need browser evidence. Use `scripts/visual_review_check.py` to validate the evidence record.
+
+## Start a project
+
+With Node.js and npm available, copy the installed template into a new `my-admin` directory.
 
 ```bash
-cp -r enterprise-frontend/template/ my-admin
+cp -R "$target/enterprise-frontend/template" my-admin
 cd my-admin && npm install
+npm run dev
 ```
 
-See the [template guide](enterprise-frontend/template/README.md).
+The [template guide](enterprise-frontend/template/README.md) covers mock data, requests, the project list and forms. `npm install` generates framework types automatically.
 
 ## The spec system
 
-| Layer | Question it answers |
+| Layer | Question |
 | --- | --- |
-| [Philosophy](enterprise-frontend/references/design-philosophy.md) | How to lower visual and learning load while keeping correctness, accessibility, and user control |
-| [Methodology](enterprise-frontend/references/design-reasoning.md) | How to understand the need, choose the page pattern, regions, and components, and state the acceptance |
-| [Execution](enterprise-frontend/references/engineering.md#组件开发与复用) | How to compose base and Pro components, follow the sources of truth, and verify real behavior |
-| [Visual acceptance](enterprise-frontend/references/visual-review.md#任务路径验收) | How to verify the first screen, operation results, and return state |
+| [Philosophy](enterprise-frontend/references/design-philosophy.md) | How do we balance cognitive load, correctness, accessibility and user control? |
+| [Methodology](enterprise-frontend/references/design-reasoning.md) | Which page pattern, regions and components fit the task? |
+| [Execution](enterprise-frontend/references/engineering.md#组件开发与复用) | How do we reuse components, wire existing settings and check behavior? |
+| [Visual acceptance](enterprise-frontend/references/visual-review.md#任务路径验收) | How do we verify the initial view, result and return path? |
 
-The methodology layer of `SKILL.md` is the only loading route; models can browse topics from [llms.txt](enterprise-frontend/llms.txt).
-Ban definitions and the three-party experience ledger (UX, DX, AX) live in [engineering](enterprise-frontend/references/engineering.md).
+Use [SKILL.md](enterprise-frontend/SKILL.md) to select guidance and [llms.txt](enterprise-frontend/llms.txt) to browse topics. The [engineering guide](enterprise-frontend/references/engineering.md) defines the bans and the three-party experience ledger (UX, DX, AX).
 
-## License & distribution
+## License and distribution
 
-This snapshot is licensed under [PolyForm Noncommercial 1.0.0](LICENSE). **Commercial use requires separate written authorization**. See [third-party notices](THIRD_PARTY_NOTICES.md) and the [changelog](CHANGELOG.md).
+Original work is licensed under [PolyForm Noncommercial 1.0.0](LICENSE). **Commercial use requires separate written authorization.** See [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md) for third-party terms.

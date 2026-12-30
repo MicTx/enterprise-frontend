@@ -9,11 +9,10 @@
 - enforcement 取值合法（auto / manual / test）；
 - 生命周期可选键（status/since/supersedes/reason）：status 枚举合法
   （active 缺省 / deprecated）；since ∈ 已发布版本集合；supersedes 指向存在的
-  其他规则 id 且非自指、沿替代链两跳内无环；status=deprecated 必须有
+  其他规则 id 且非自指、替代链无环；status=deprecated 必须有
   supersedes 或 reason 至少其一（不得无据废弃）——违者条目级 ERROR 退出 1；
 - doc_anchor 的 md 文件存在，且锚点在该文件小节标题的折叠锚点集合内
-  （折叠语义与 scripts/tests/test_spec_docs.py 的 norm/headings 实现一致——
-  只读复刻，不改原文件）；
+  （与文档测试共用 checks.markdown 的标题解析和折叠规则）；
 - checker / fixture / test 字段若存在，则相对仓库根的路径必须存在（安装态——
   root 无 scripts/tests 时，fixture/test 为开发树证据，跳过存在性，checker 仍验）；
 - enforcement=manual 的条目作为人工复查项列报到 stdout（信息项，不影响退出码；
@@ -37,17 +36,36 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import re
-import stat
 import sys
-import tempfile
 from pathlib import Path
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    from checks.io import cli_error, is_schema_v1, read_json, safe_relative_path, write_atomic
+    from checks.markdown import headings, norm
+finally:
+    sys.path.pop(0)
 
 LEVELS = ("ban", "hard", "discipline")
 ENFORCEMENTS = ("auto", "manual", "test")
 STATUSES = ("active", "deprecated")
-RELEASED_VERSIONS = ("1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0", "1.8.1", "1.9.0", "1.9.1")
+RELEASED_VERSIONS = (
+    "1.0.0",
+    "1.1.0",
+    "1.2.0",
+    "1.3.0",
+    "1.4.0",
+    "1.5.0",
+    "1.6.0",
+    "1.7.0",
+    "1.8.0",
+    "1.8.1",
+    "1.9.0",
+    "1.9.1",
+    "1.9.2",
+)
 # 未定版新规则用哨兵 since="unreleased"，定版时回填实际版本号（诚实优于伪填）。
 SINCE_SENTINELS = ("unreleased",)
 REQUIRED_FIELDS = ("id", "summary", "level", "enforcement", "doc_anchor")
@@ -63,28 +81,6 @@ class UsageError(Exception):
     """用法/IO/形态错误——对应退出码 2。"""
 
 
-def norm(title: str) -> str:
-    """标题与锚点归一化：去标点与空白并转小写（锚点口径 = 标题原文锚）。
-
-    语义与 scripts/tests/test_spec_docs.py 的 norm 一致（只读复刻）。
-    """
-    return re.sub(r"[\W_]+", "", title, flags=re.UNICODE).lower()
-
-
-def headings(text: str) -> list[tuple[int, str]]:
-    """解析 md 标题（跳过围栏代码块）；语义与 test_spec_docs.py 的 headings 一致。"""
-    out: list[tuple[int, str]] = []
-    in_fence = False
-    for line in text.splitlines():
-        if line.lstrip().startswith("```"):
-            in_fence = not in_fence
-            continue
-        m = None if in_fence else re.match(r"(#{1,6})\s+(.*\S)\s*$", line)
-        if m:
-            out.append((len(m.group(1)), m.group(2)))
-    return out
-
-
 def folded_anchors(text: str) -> set:
     return {norm(title) for _, title in headings(text)}
 
@@ -94,14 +90,14 @@ def load_registry(path: Path) -> list[dict]:
     if not path.is_file():
         raise UsageError(f"注册表不存在: {path}")
     try:
-        table = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        table = read_json(path)
+    except (OSError, ValueError) as exc:
         raise UsageError(f"注册表无法解析: {exc}") from exc
-    if not isinstance(table, dict) or table.get("schema_version") != 1:
+    if not isinstance(table, dict) or not is_schema_v1(table.get("schema_version")):
         raise UsageError("注册表 schema 不识: schema_version 必须为 1")
     rules = table.get("rules")
-    if not isinstance(rules, list):
-        raise UsageError("注册表 schema 不识: rules 必须为数组")
+    if not isinstance(rules, list) or not rules:
+        raise UsageError("注册表 schema 不识: rules 必须为数组且不能为空")
     for rule in rules:
         if not isinstance(rule, dict):
             raise UsageError("注册表 schema 不识: 规则条目必须是对象")
@@ -118,12 +114,21 @@ def load_registry(path: Path) -> list[dict]:
     return rules
 
 
+def local_entry(root: Path, relative: str) -> Path | None:
+    if safe_relative_path(relative) is None:
+        return None
+    target = root / relative
+    if not target.resolve().is_relative_to(root.resolve()):
+        return None
+    return target
+
+
 def validate(rules: list[dict], root: Path) -> tuple[list[str], list[dict]]:
     """逐条语义校验。返回 (errors, manual_review)：errors 非空即退出码 1。
 
     含生命周期可选键校验：status 枚举、since ∈ 已发布版本集合、deprecated
     有据（supersedes 或 reason 至少其一），以及跨条目的 supersedes 三查
-    （存在、非自指、替代链两跳内无环）。
+    （存在、非自指、替代链无环）。
 
     安装态（root 下无 scripts/tests，即 manifest runtime 交付面）：fixture/test
     属开发树证据、不在交付面内，跳过其存在性校验；checker 属交付面仍必须存在。
@@ -150,7 +155,9 @@ def validate(rules: list[dict], root: Path) -> tuple[list[str], list[dict]]:
         if rule["level"] not in LEVELS:
             errors.append(f"{where}: level 枚举非法: {rule['level']!r}（合法: {'/'.join(LEVELS)}）")
         if rule["enforcement"] not in ENFORCEMENTS:
-            errors.append(f"{where}: enforcement 枚举非法: {rule['enforcement']!r}（合法: {('/'.join(ENFORCEMENTS))}）")
+            errors.append(
+                f"{where}: enforcement 枚举非法: {rule['enforcement']!r}（合法: {('/'.join(ENFORCEMENTS))}）"
+            )
         status = rule.get("status", "active")
         if status not in STATUSES:
             errors.append(f"{where}: status 枚举非法: {status!r}（合法: {'/'.join(STATUSES)}）")
@@ -160,22 +167,30 @@ def validate(rules: list[dict], root: Path) -> tuple[list[str], list[dict]]:
                 f"{where}: since 非已发布版本号或哨兵: {since!r}"
                 f"（合法: {'/'.join(RELEASED_VERSIONS + SINCE_SENTINELS)}）"
             )
-        if status == "deprecated" and "supersedes" not in rule and not rule.get("reason", "").strip():
-            errors.append(f"{where}: status=deprecated 须有 supersedes 或 reason 至少其一（不得无据废弃）")
+        if (
+            status == "deprecated"
+            and "supersedes" not in rule
+            and not rule.get("reason", "").strip()
+        ):
+            errors.append(
+                f"{where}: status=deprecated 须有 supersedes 或 reason 至少其一（不得无据废弃）"
+            )
         anchor = rule["doc_anchor"]
         path_part, sep, frag = anchor.partition("#")
         if not sep or not path_part.strip() or not frag.strip():
             errors.append(f"{where}: doc_anchor 形态非法（应为 文件#锚点）: {anchor!r}")
         else:
-            doc = root / path_part
-            if not doc.is_file():
+            doc = local_entry(root, path_part)
+            if doc is None or not doc.is_file():
                 errors.append(f"{where}: doc_anchor 文件不存在: {path_part}")
             else:
                 keys = anchors_of(doc)
                 if isinstance(keys, Exception):
                     errors.append(f"{where}: doc_anchor 文件读取失败: {path_part} ({keys})")
                 elif norm(frag) not in keys:
-                    errors.append(f"{where}: doc_anchor 锚点不存在: {frag!r}（文件 {path_part} 内无折叠等价标题）")
+                    errors.append(
+                        f"{where}: doc_anchor 锚点不存在: {frag!r}（文件 {path_part} 内无折叠等价标题）"
+                    )
         for field in PATH_FIELDS:
             if field not in rule:
                 continue
@@ -183,11 +198,15 @@ def validate(rules: list[dict], root: Path) -> tuple[list[str], list[dict]]:
             # fixture/test 是开发树证据（scripts/tests 不入 runtime），安装态跳过存在性。
             if field != "checker" and not dev_tree:
                 continue
-            if not (root / rule[field]).exists():
+            target = local_entry(root, rule[field])
+            if (
+                target is None
+                or not target.exists()
+                or (field != "fixture" and not target.is_file())
+            ):
                 errors.append(f"{where}: {field} 路径不存在: {rule[field]}")
 
-    # supersedes 交叉校验（第二遍：目标 id 可能定义在文件后部）——
-    # 指向存在的其他 id、非自指、沿替代链两跳内无环。
+    # Resolve after all IDs have been seen, including forward references.
     by_id: dict = {}
     for rule in rules:
         by_id.setdefault(rule["id"], rule)
@@ -202,8 +221,24 @@ def validate(rules: list[dict], root: Path) -> tuple[list[str], list[dict]]:
         if target not in by_id:
             errors.append(f"{where}: supersedes 指向不存在的 id: {target!r}")
             continue
-        if by_id[target].get("supersedes") == rule["id"]:
-            errors.append(f"{where}: supersedes 替代链两跳内成环: {where} → {target} → {where}")
+
+    # Each rule has at most one successor. Visit each edge once, without recursion.
+    done = set()
+    for start in by_id:
+        chain: dict[str, int] = {}
+        current = start
+        while current in by_id and current not in done:
+            if current in chain:
+                cycle = list(chain)[chain[current] :]
+                if len(cycle) > 1:  # Self references have their own diagnostic above.
+                    reason = "两跳内成环" if len(cycle) == 2 else "成环"
+                    errors.append(
+                        f"{current}: supersedes 替代链{reason}: {' → '.join([*cycle, current])}"
+                    )
+                break
+            chain[current] = len(chain)
+            current = by_id[current].get("supersedes")
+        done.update(chain)
 
     manual_review = [
         {"id": rule["id"], "summary": rule["summary"], "doc_anchor": rule["doc_anchor"]}
@@ -242,7 +277,11 @@ def render_human(counts: dict, errors: list[str], manual_review: list[dict]) -> 
     return "\n".join(lines)
 
 
-LEVEL_TITLES = {"ban": "ban（禁令级）", "hard": "hard（硬约束）", "discipline": "discipline（纪律项）"}
+LEVEL_TITLES = {
+    "ban": "ban（禁令级）",
+    "hard": "hard（硬约束）",
+    "discipline": "discipline（纪律项）",
+}
 
 
 def cell(value: str | None) -> str:
@@ -285,26 +324,36 @@ def render_traceability(rules: list[dict], manual_review: list[dict]) -> str:
     for level in LEVELS:
         lines.append(f"## {LEVEL_TITLES[level]}")
         lines.append("")
-        lines.append("| id | 概要 | 生效版本 | 状态 | enforcement | 文档锚点 | 检查器 | 夹具 | 测试 |")
+        lines.append(
+            "| id | 概要 | 生效版本 | 状态 | enforcement | 文档锚点 | 检查器 | 夹具 | 测试 |"
+        )
         lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
         for rule in (r for r in rules if r["level"] == level):
-            lines.append("| " + " | ".join((
-                cell(rule["id"]),
-                cell(rule["summary"]),
-                cell(rule.get("since")),
-                cell(status_text(rule)),
-                cell(rule["enforcement"]),
-                cell(rule["doc_anchor"]),
-                cell(rule.get("checker")),
-                cell(rule.get("fixture")),
-                cell(rule.get("test")),
-            )) + " |")
+            lines.append(
+                "| "
+                + " | ".join(
+                    (
+                        cell(rule["id"]),
+                        cell(rule["summary"]),
+                        cell(rule.get("since")),
+                        cell(status_text(rule)),
+                        cell(rule["enforcement"]),
+                        cell(rule["doc_anchor"]),
+                        cell(rule.get("checker")),
+                        cell(rule.get("fixture")),
+                        cell(rule.get("test")),
+                    )
+                )
+                + " |"
+            )
         lines.append("")
     lines.append("## 人工复查项清单")
     lines.append("")
     if manual_review:
         for item in manual_review:
-            lines.append(f"- {cell(item['id'])}：{cell(item['summary'])}（{cell(item['doc_anchor'])}）")
+            lines.append(
+                f"- {cell(item['id'])}：{cell(item['summary'])}（{cell(item['doc_anchor'])}）"
+            )
     else:
         lines.append("（无）")
     lines.append("")
@@ -318,27 +367,21 @@ def render_traceability(rules: list[dict], manual_review: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_atomic(path: Path, text: str) -> None:
-    """Stage next to the destination, preserve file permissions and replace in one rename."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        previous = path.lstat()
-    except FileNotFoundError:
-        previous = None
-    if previous is not None and not stat.S_ISREG(previous.st_mode):
-        raise OSError(f"输出路径必须是普通文件: {path}")
-    with tempfile.TemporaryDirectory(dir=path.parent, prefix=f".{path.name}.") as staging:
-        staged = Path(staging) / path.name
-        staged.write_bytes(text.encode("utf-8"))
-        if previous is not None:
-            staged.chmod(previous.st_mode & 0o777)
-        os.replace(staged, path)
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="规则注册表覆盖校验器（rule_registry.json）。")
-    parser.add_argument("registry", nargs="?", type=Path, default=DEFAULT_REGISTRY, help="注册表路径（默认脚本同目录 rule_registry.json）")
-    parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="doc_anchor 与 checker/fixture/test 路径的解析根（默认仓库根）")
+    parser.add_argument(
+        "registry",
+        nargs="?",
+        type=Path,
+        default=DEFAULT_REGISTRY,
+        help="注册表路径（默认脚本同目录 rule_registry.json）",
+    )
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=DEFAULT_ROOT,
+        help="doc_anchor 与 checker/fixture/test 路径的解析根（默认仓库根）",
+    )
     parser.add_argument("--json", action="store_true", help="输出机器可读 JSON 结果")
     parser.add_argument(
         "--emit-doc",
@@ -353,15 +396,10 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         rules = load_registry(args.registry.resolve())
-    except UsageError as exc:
-        if args.json:
-            print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
-        else:
-            print(f"ERROR: {exc}", file=sys.stderr)
-        return 2
-
-    root = args.root.resolve()
-    errors, manual_review = validate(rules, root)
+        root = args.root.resolve()
+        errors, manual_review = validate(rules, root)
+    except (UsageError, OSError, RuntimeError, ValueError) as exc:
+        return cli_error(str(exc), args.json)
     status = "fail" if errors else "ok"
 
     # emit 与校验正交：校验失败退出 1 且不写任何文件（失败路径零副作用）；
@@ -371,27 +409,24 @@ def main(argv: list[str] | None = None) -> int:
         target = root / args.emit_doc
         try:
             write_atomic(target, render_traceability(rules, manual_review))
-        except OSError as exc:
-            message = f"追溯视图写入失败: {exc}"
-            if args.json:
-                print(json.dumps({"status": "error", "error": message}, ensure_ascii=False))
-            else:
-                print(f"ERROR: {message}", file=sys.stderr)
-            return 2
+        except (OSError, ValueError) as exc:
+            return cli_error(f"追溯视图写入失败: {exc}", args.json)
         emitted = target
 
     if args.json:
-        print(json.dumps(
-            {
-                "status": status,
-                "registry": str(args.registry),
-                "root": str(args.root),
-                "counts": tally(rules),
-                "errors": errors,
-                "manual_review": manual_review,
-            },
-            ensure_ascii=False,
-        ))
+        print(
+            json.dumps(
+                {
+                    "status": status,
+                    "registry": str(args.registry),
+                    "root": str(args.root),
+                    "counts": tally(rules),
+                    "errors": errors,
+                    "manual_review": manual_review,
+                },
+                ensure_ascii=False,
+            )
+        )
     else:
         print(render_human(tally(rules), errors, manual_review))
         if emitted is not None:

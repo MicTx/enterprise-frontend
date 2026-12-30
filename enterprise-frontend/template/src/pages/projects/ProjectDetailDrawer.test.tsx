@@ -26,7 +26,8 @@ const fixture: FixtureProject = {
   name: '流域水质浮标数据分析',
   status: 'active',
   owner: '周砚',
-  updatedAt: '2026-11-13T08:20:00+08:00',
+  // 详情按本地时间显示。构造本地 08:20 对应的 UTC 时间戳。
+  updatedAt: new Date('2026-11-13T08:20:00').toISOString(),
   description: '浮标时序数据清洗与超标告警。',
 };
 

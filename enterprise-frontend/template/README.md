@@ -1,19 +1,18 @@
 # my-admin — 企业中后台起始模板
 
-由 enterprise-frontend skill 提供的**合规起始模板**：五真源（路由 / 导航 / 权限 /
-queryKeys / token）+ 统一请求通道 + 内容壳，全部符合规范禁令与质量纪律。
-复制本目录后重命名 `package.json` 的 `name`，即可开始开发。
+本模板包含路由、导航、权限、查询键、主题、统一请求通道与内容壳。使用前将 `package.json` 中的 `name` 改为项目名。
 
 ## 使用
 
+从已安装的 `enterprise-frontend/` 技能目录复制模板，目标 `my-admin` 应为新目录。请勿把开发机已有的 `node_modules` 或构建缓存复制进项目。
+
 ```bash
-cp -r template/ my-admin && cd my-admin
-npm install        # 安装依赖（版本范围对齐快照栈；规范本身版本无关）
-npm run prepare    # 框架 setup（生成类型，tsc 的输入）
-npm run dev        # 启动开发服务（mock 生效）
-npm run build      # 生产构建（输出 dist/）
-npm run preview    # 预览构建产物
+cp -R template my-admin
+cd my-admin && npm install  # 自动执行 prepare，生成框架类型
+npm run dev                # 启动开发服务并使用 mock 数据
 ```
+
+在项目目录另开一个终端执行 `npm run lint` 与 `npm run test:ci`。更改框架配置后若类型过期，可单独执行 `npm run prepare`。需要预览生产构建时，先运行 `npm run build`，再运行 `npm run preview`。
 
 ## 已含骨架
 

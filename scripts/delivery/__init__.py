@@ -1,1 +1,1 @@
-"""Shared delivery support. Only publish.py is exclusive to the development checkout."""
+"""Installation and build helpers. INSTALL_SUPPORT lists the archive subset."""

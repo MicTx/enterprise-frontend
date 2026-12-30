@@ -1,89 +1,61 @@
 # enterprise-frontend
 
-[中文](README.md) | [English](README.en.md)
+企业级中后台前端规范、可运行的管理端模板和检查工具。按业务任务设计页面，在浏览器中验证操作结果和恢复路径。
 
-[v1.9.1](https://github.com/MicTx/enterprise-frontend/releases/tag/v1.9.1)
+[中文](README.md) · [English](README.en.md) · [使用规范](enterprise-frontend/SKILL.md) · [模板说明](enterprise-frontend/template/README.md) · [变更记录](CHANGELOG.md)
 
-企业级中后台前端规范与可运行模板。按需求设计页面，再用真实浏览器验收用户路径。
+[v1.9.2](https://github.com/MicTx/enterprise-frontend/tree/v1.9.2)
 
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)](./LICENSE)
 
-## 目录
+## 安装与验证
 
-- [这是什么](#这是什么)
-- [适用面与场景](#适用面与场景)
-- [归档接收方：安装、使用与新建项目](#归档接收方安装使用与新建项目)
-- [规范体系](#规范体系)
-- [许可与分发](#许可与分发)
-
-## 这是什么
-
-`enterprise-frontend` 提供四层 [执行规范](enterprise-frontend/SKILL.md)、[示例项目](enterprise-frontend/template/README.md) 与验证工具。
-从用户要完成的任务出发，用 Layout → Cell → Card 组织页面，复用基础或 Pro 组件，再验证
-入口、结果与恢复。保留路由、导航、权限、查询键和主题真源。
-
-## 适用面与场景
-
-适用于企业中后台的新建、改造与审查。地图/GIS、公开页面、动效和截图审查按工作面选择
-专项条文。局部改动使用最短读取路径。新界面和主任务入口变化需要在真实浏览器取证。
-
-## 归档接收方：安装、使用与新建项目
-
-从此公开仓库的根目录或完整解包后的归档根目录运行。需要 Bash 3.2+ 和 Python 3.9+。请保留 `install.sh` 旁的 `scripts/delivery/`。
-
-### 安装
+准备 Bash 3.2+ 和 Python 3.9+。从本仓库根目录或完整解包后的归档根目录执行。保留旁边的 `scripts/`，安装器需要其中的支持文件。
 
 ```bash
-target="$HOME/skills"                # 可改为宿主使用的目录
-bash install.sh "$target" --dry-run  # 校验清单和来源，不写盘
+target="$HOME/skills"  # 换为宿主搜索技能的目录
+bash install.sh "$target" --dry-run
 bash install.sh "$target"
-bash install.sh --help
-```
-
-安装到 `$target/enterprise-frontend/`。内容相同会显示 `already up to date`，加 `--force` 可强制重装。内容不同会自动更新并保留旧版备份。`--no-backup` 在装后校验通过后才清除旧版。安装失败时检查错误信息，回滚失败会显示备份路径。
-
-### 在宿主会话中使用
-
-将 `$target/enterprise-frontend` 加入宿主技能搜索路径，新会话只需说「动作 + 对象」，如「只审查订单页」或「修复订单页搜索后焦点丢失」。宿主未自动触发时，Claude Code 可用以下指令。
-
-| 指令 | 会做什么 |
-| --- | --- |
-| `/enterprise-frontend design 项目列表` | 给出形态、布局、四态和验证方案，不改业务源码。 |
-| `/enterprise-frontend review src/pages/projects` | 只读审查，给出处、依据和建议；没做运行验证就明确说明。 |
-| `/enterprise-frontend revise 按上次意见修复项目弹窗误关` | 只修已授权的范围并复验，不会自动提交或发布。 |
-
-其他宿主若不接受 `/` 指令，可显式选用 `enterprise-frontend` 后输入同一指令与目标。只读要求优先。要直接实现，请明确说「新建」或「修复」，不要加 `design` 或 `review`。
-
-### 验证安装
-
-```bash
 (cd "$target/enterprise-frontend" && python3 scripts/ban_scan.py template/)
-# 退出码 0，末行 RESULT: clean
 ```
 
-### 从零新建项目
+预览不写盘。安装成功后，自扫应返回 0 并显示 `RESULT: clean`。再次安装相同内容会显示 `already up to date`。`--force` 强制重装，更新默认保留旧版备份。只有新版校验通过后，`--no-backup` 才会清除旧目录，包括其中的本地修改。回滚失败时保留错误中列出的备份，检查目标后再恢复。完整选项见 `bash install.sh --help`。
 
-复制归档内的起始模板（五真源 + 统一请求通道 + 内容壳，已合规）：
+## 使用技能
+
+将安装目录加入宿主的技能搜索路径，在新会话中说明动作和对象，例如「只审查项目列表」或「修复搜索后焦点丢失」。支持斜杠指令的宿主可显式调用。
+
+| 指令 | 交付 |
+| --- | --- |
+| `/enterprise-frontend design 项目列表` | 设计页面形态、布局、四态与验收路径，保持业务源码不变 |
+| `/enterprise-frontend review src/pages/projects` | 只读报告问题位置、依据和证据，标明未验证项 |
+| `/enterprise-frontend revise 修复项目弹窗误关` | 按授权范围修改并复验，提交与发布需另行授权 |
+
+新建或改造页面时沿用项目的路由、导航、权限、查询键和主题配置。中后台用 Layout → Cell → Card 组织页面。地图、公开页面、动效和截图审查按需加载。新界面和主要任务入口变化需要浏览器证据，用 `scripts/visual_review_check.py` 核对证据包结构。
+
+## 新建项目
+
+准备 Node.js 和 npm。安装完成后，选择尚不存在的 `my-admin` 目录。
 
 ```bash
-cp -r enterprise-frontend/template/ my-admin
+cp -R "$target/enterprise-frontend/template" my-admin
 cd my-admin && npm install
+npm run dev
 ```
 
-详见[模板说明](enterprise-frontend/template/README.md)。
+[模板说明](enterprise-frontend/template/README.md)介绍模拟数据、请求通道、项目列表和表单。`npm install` 自动生成框架类型。
 
 ## 规范体系
 
 | 层 | 解决的问题 |
 | --- | --- |
-| [哲学](enterprise-frontend/references/design-philosophy.md) | 如何减少视觉与学习负担，保留正确性、可访问性和用户控制 |
-| [方法论](enterprise-frontend/references/design-reasoning.md) | 如何理解需求、选择页面形态、分区和组件，并说明验收方式 |
-| [执行](enterprise-frontend/references/engineering.md#组件开发与复用) | 如何组合基础与 Pro 组件、接入真源并验证实际行为 |
-| [视觉验收](enterprise-frontend/references/visual-review.md#任务路径验收) | 如何验证首屏、操作结果和返回状态 |
+| [哲学](enterprise-frontend/references/design-philosophy.md) | 如何兼顾认知负担、正确性、可访问性和用户控制 |
+| [方法论](enterprise-frontend/references/design-reasoning.md) | 如何选择页面形态、分区和组件，说明设计取舍 |
+| [执行](enterprise-frontend/references/engineering.md#组件开发与复用) | 如何复用组件、接入现有配置并验证行为 |
+| [视觉验收](enterprise-frontend/references/visual-review.md#任务路径验收) | 如何验证首屏入口、操作结果与返回状态 |
 
-`SKILL.md` 的方法论层是唯一加载路由，模型可从 [llms.txt](enterprise-frontend/llms.txt) 浏览主题。
-禁令定义与三方体验账（UX、DX、AX）见[工程规约](enterprise-frontend/references/engineering.md)。
+按 [SKILL.md](enterprise-frontend/SKILL.md) 选择章节，[llms.txt](enterprise-frontend/llms.txt) 提供主题索引。禁令定义和三方体验账（UX、DX、AX）见[工程规约](enterprise-frontend/references/engineering.md)。
 
 ## 许可与分发
 
-本快照以 [PolyForm Noncommercial 1.0.0](LICENSE) 授权。**商业使用需另行书面授权**。第三方许可见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)，变更见 [CHANGELOG](CHANGELOG.md)。
+本仓库自著内容采用 [PolyForm Noncommercial 1.0.0](LICENSE)，**商业使用须另获书面授权**。第三方许可见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)。

@@ -3,7 +3,7 @@
 
 每篇 references/*.md 首部持有 `---` 包裹的 frontmatter（`键: 值` 行，值为 JSON 语法）：
 load_when（一句话加载场景，与 SKILL.md 路由表对应行语义一致）、rule_ids（涉及禁令
-ID 的字符串数组）、depends_on（依赖的其他 references 文件名数组）、size_budget
+或其他注册规则 ID 的字符串数组）、depends_on（依赖的其他 references 文件名数组）、size_budget
 （含 frontmatter 的行数上限）。本检查器只对账不生成：SKILL.md 是契约文档，路由表
 由人工评审维护，机器不改写。
 
@@ -33,6 +33,15 @@ import re
 import sys
 from pathlib import Path
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    from checks.io import cli_error, loads_json
+    from checks.markdown import norm, route_rows, strip_fences
+finally:
+    sys.path.pop(0)
+
 FRONT_KEYS = {"load_when", "rule_ids", "depends_on", "size_budget"}
 # 反引号包裹的 references 文档路径（路由表目标与全文引用同一口径）。
 REF_PATH_RE = re.compile(r"`references/([A-Za-z0-9_.-]+\.md)`")
@@ -48,9 +57,9 @@ class UsageError(Exception):
 def _json_value(name: str, raw: str):
     """解析 JSON 值；失败返回 (None, 错误说明)。"""
     try:
-        return json.loads(raw), None
-    except json.JSONDecodeError as exc:
-        return None, f"{name} 值不是合法 JSON（{exc.msg}）"
+        return loads_json(raw), None
+    except ValueError as exc:
+        return None, f"{name} 值不是合法 JSON（{exc}）"
 
 
 def parse_frontmatter(text: str):
@@ -111,7 +120,9 @@ def frontmatter_findings(name: str, meta: dict, refs_dir: Path) -> list[tuple[st
             for dep in value:
                 if dep == name:
                     findings.append(("depends_on", f"depends_on 指向自身: {dep}"))
-                elif not (refs_dir / dep).is_file():
+                elif (
+                    not re.fullmatch(r"[A-Za-z0-9_.-]+\.md", dep) or not (refs_dir / dep).is_file()
+                ):
                     findings.append(("depends_on", f"depends_on 条目不存在于 references/: {dep}"))
     if "size_budget" in meta:
         value, err = _json_value("size_budget", meta["size_budget"])
@@ -130,11 +141,6 @@ def effective_load_when(meta: dict | None) -> str:
     if err or not isinstance(value, str):
         return ""
     return value.strip()
-
-
-def norm(text: str) -> str:
-    """归一化：去标点与空白并转小写（与 test_spec_docs / rule_coverage 的折叠同口径）。"""
-    return re.sub(r"[\W_]+", "", text, flags=re.UNICODE).lower()
 
 
 def bigrams(text: str) -> set:
@@ -159,40 +165,31 @@ def trigger_cell(row: str) -> str:
 
 def routing_rows(skill_text: str) -> list[tuple[str, str]]:
     """读取方法论层的工作面路由，不把快捷路径计作正式路由。"""
-    lines = skill_text.split("\n")
-    start = None
-    for i, line in enumerate(lines):
-        if line.strip() == "### 按工作面加载":
-            start = i + 1
-            break
-    if start is None:
-        return []
-    rows: list[tuple[str, str]] = []
-    for line in lines[start:]:
-        if re.match(r"#{1,3}\s", line):
-            break
-        match = REF_PATH_RE.search(line) if line.startswith("|") else None
-        if match:
-            rows.append((line.strip(), match.group(1)))
-    return rows
+    return [
+        (line.strip(), match.group(1))
+        for line in route_rows(skill_text)
+        if (match := REF_PATH_RE.search(line))
+    ]
 
 
 def collect(root: Path):
     """返回 (findings, infos, checked, route_rows)；仓库结构缺失抛 UsageError。"""
     refs_dir = root / "references"
     skill_path = root / "SKILL.md"
-    if not refs_dir.is_dir():
+    if refs_dir.is_symlink() or not refs_dir.is_dir():
         raise UsageError(f"references 目录不存在: {refs_dir}")
-    if not skill_path.is_file():
+    if skill_path.is_symlink() or not skill_path.is_file():
         raise UsageError(f"SKILL.md 不存在: {skill_path}")
 
     findings: list[dict] = []
     infos: list[str] = []
     metas: dict[str, dict] = {}
-    dir_files = sorted(path.name for path in refs_dir.glob("*.md"))
+    dir_files = sorted(path.name for path in refs_dir.iterdir() if path.suffix == ".md")
 
     for name in dir_files:
         path = refs_dir / name
+        if path.is_symlink() or not path.is_file():
+            raise UsageError(f"需要普通文档，不能为链接: {path}")
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
@@ -208,23 +205,46 @@ def collect(root: Path):
         if err is None and isinstance(budget, int) and not isinstance(budget, bool) and budget > 0:
             line_count = len(text.splitlines())
             if line_count > budget:
-                findings.append(_finding(f"references/{name}", "size_budget", f"实际行数 {line_count} 超预算 {budget}（含 frontmatter）"))
+                findings.append(
+                    _finding(
+                        f"references/{name}",
+                        "size_budget",
+                        f"实际行数 {line_count} 超预算 {budget}（含 frontmatter）",
+                    )
+                )
 
-    skill_text = skill_path.read_text(encoding="utf-8")
+    try:
+        skill_text = skill_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise UsageError(f"读取失败 {skill_path}: {exc}") from exc
     rows = routing_rows(skill_text)
     if not rows:
         findings.append(_finding("SKILL.md", "route_table", "按工作面加载：路由表零行"))
     seen = set()
     for line, target in rows:
         if target in seen:
-            findings.append(_finding("SKILL.md", "route_table", f"路由表目标文档重复: references/{target}"))
+            findings.append(
+                _finding("SKILL.md", "route_table", f"路由表目标文档重复: references/{target}")
+            )
         seen.add(target)
         if target not in dir_files:
-            findings.append(_finding("SKILL.md", "route_table", f"路由表目标文档不存在: references/{target}（行: {line}）"))
+            findings.append(
+                _finding(
+                    "SKILL.md",
+                    "route_table",
+                    f"路由表目标文档不存在: references/{target}（行: {line}）",
+                )
+            )
             continue
         load_when = effective_load_when(metas.get(target))
         if not load_when:
-            findings.append(_finding("SKILL.md", "route_table", f"路由表目标 load_when 为空或不可解析: references/{target}"))
+            findings.append(
+                _finding(
+                    "SKILL.md",
+                    "route_table",
+                    f"路由表目标 load_when 为空或不可解析: references/{target}",
+                )
+            )
             continue
         coverage = load_when_coverage(load_when, trigger_cell(line))
         if coverage < LOAD_WHEN_COVERAGE_MIN:
@@ -237,10 +257,14 @@ def collect(root: Path):
                 )
             )
 
-    cited = set(REF_PATH_RE.findall(skill_text))
+    cited = set(REF_PATH_RE.findall(strip_fences(skill_text)))
     for name in sorted(cited):
         if name not in dir_files:
-            findings.append(_finding("SKILL.md", "cited_set", f"SKILL.md 引用了目录中不存在的文档: references/{name}"))
+            findings.append(
+                _finding(
+                    "SKILL.md", "cited_set", f"SKILL.md 引用了目录中不存在的文档: references/{name}"
+                )
+            )
     for name in sorted(set(dir_files) - seen):
         findings.append(
             _finding(
@@ -273,34 +297,37 @@ def render_human(findings: list[dict], infos: list[str], checked: int, rows: int
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="references frontmatter 元数据与 SKILL.md 路由表一致性检查（check-only）。")
-    parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="仓库根目录（默认脚本上两级）")
+    parser = argparse.ArgumentParser(
+        description="references frontmatter 元数据与 SKILL.md 路由表一致性检查（check-only）。"
+    )
+    parser.add_argument(
+        "--root", type=Path, default=DEFAULT_ROOT, help="仓库根目录（默认脚本上两级）"
+    )
     parser.add_argument("--json", action="store_true", help="输出机器可读 JSON 结果")
     args = parser.parse_args(argv)
 
-    root = args.root.resolve()
-    if not root.is_dir():
-        message = f"仓库根目录不存在: {root}"
-        if args.json:
-            print(json.dumps({"status": "error", "error": message}, ensure_ascii=False))
-        else:
-            print(f"ERROR: {message}", file=sys.stderr)
-        return 2
     try:
+        root = args.root.resolve()
+        if not root.is_dir():
+            raise UsageError(f"仓库根目录不存在: {root}")
         findings, infos, checked, rows = collect(root)
-    except UsageError as exc:
-        if args.json:
-            print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
-        else:
-            print(f"ERROR: {exc}", file=sys.stderr)
-        return 2
+    except (UsageError, OSError, RuntimeError) as exc:
+        return cli_error(str(exc), args.json)
 
     status = result_status(findings)
     if args.json:
-        print(json.dumps(
-            {"status": status, "checked": checked, "route_rows": rows, "findings": findings, "infos": infos},
-            ensure_ascii=False,
-        ))
+        print(
+            json.dumps(
+                {
+                    "status": status,
+                    "checked": checked,
+                    "route_rows": rows,
+                    "findings": findings,
+                    "infos": infos,
+                },
+                ensure_ascii=False,
+            )
+        )
     else:
         print(render_human(findings, infos, checked, rows))
     return 1 if findings else 0

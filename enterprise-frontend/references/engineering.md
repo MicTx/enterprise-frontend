@@ -34,12 +34,12 @@ SKILL.md 方法论层「组件开发与复用、质量门、禁令、新页面�
 - **token 机检**：`python3 <skill-root>/scripts/token_scan.py <目标>/src` 扫裸 hex / rgb() /
   非 calc 的 px 字面量（豁免 calc、零值、`.test.` 测试文件与路径尾
   `src/theme/tokens.ts` 的真源；`.spec.*` 不豁免；退出码 0/1/2）；它是
-  [design-tokens](design-tokens.md#真源跟随规则) 的机械面，`gate.sh` 第 4 门已接入，不替代运行视觉证据。
+  [design-tokens](design-tokens.md#真源跟随规则) 的机械面，`gate.sh` 的 `token-scan-template` 已接入，不替代运行视觉证据。
 - **质量门可编排执行（dev-only）**：上述各门可经一键门禁 `scripts/gate.sh`（本地；
   dev-only——开发仓库编排面，不随发布包）或 CI 工作流（`.gitea/workflows/ci.yml`，
-  dev-only）串联执行，两者同一命令组；编排不改变验收口径——仍以各命令进程
+  dev-only）执行。CI 按离线检查与模板检查分组，复用本地命令清单，以各命令进程
   退出码逐条判定。
-- 版本无关：工具名与纪律入规范，版本号不入（由各仓库 lockfile 锁定）。
+- 版本无关：工具名与纪律入规范，具体版本按目标仓库的依赖清单与锁文件确定。
 
 ## 全局禁令表（B1–B7，唯一真源）
 
@@ -160,7 +160,7 @@ AX：<变好了什么 + 证据 | 无触点：理由>
 
 - 规则追溯面（id → 文档锚点 → 检查器 → 夹具 → 测试）真源为
   `scripts/rule_registry.json`，覆盖校验 `python3 <skill-root>/scripts/rule_coverage.py`
-  （`<skill-root>` 定义见 SKILL.md 命令约定，下同）；新增硬约束须同步注册条目并保持
+  （`<skill-root>` 定义见 SKILL.md 的「指令与意图」）；新增硬约束须同步注册条目并保持
   coverage 通过。references 各篇的加载条件、规则关联与体积预算见篇首 frontmatter，
   对账校验 `python3 <skill-root>/scripts/check_references_meta.py`。
 - 界面删减（标语、说明文字、次要标签的删除试读与保留清单）→ [general-pages](general-pages.md)。

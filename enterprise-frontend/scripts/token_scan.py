@@ -34,7 +34,6 @@ RESULT 汇总；--json 输出 {status, scanned, counts, findings, errors}，find
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import sys
 from collections.abc import Iterator
@@ -45,15 +44,27 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
-    from scan_io import FileScanError, iter_files, read_source, result_status
+    from scan_io import (
+        SNIPPET_MAX_CHARS,
+        UsageError,
+        cli_error,
+        emit_report,
+        group_findings,
+        iter_targets,
+        read_source,
+        report_counts,
+        report_footer,
+        resolve_target,
+        scan_targets,
+    )
 finally:
     sys.path.pop(0)
 
 SCAN_EXTENSIONS = {".ts", ".tsx"}
-EXCLUDED_DIR_NAMES = {"node_modules", "dist", "coverage", "__pycache__"}
+EXCLUDED_DIR_NAMES = {"__pycache__"}
 TOKEN_SOURCE_SEGMENTS = ("src", "theme", "tokens.ts")
-SNIPPET_MAX_CHARS = 120
 CALC_OPEN = "calc("
+CALC_START_RE = re.compile(r"(?<![\w-])calc\(", re.IGNORECASE)
 
 # 十六进制色：{3} 精确定长起配（3/6/8 位三种合法色值长度），后随负向断言排除
 # 字母数字与 URL 路径续符——两者合起来放行 #anchor（凑不满 3 位 hex）与
@@ -86,11 +97,11 @@ def mask_calc_spans(line: str) -> str:
     """calc(...) 括号表达式整段替换为等长空格（括号配平、支持嵌套），保留列偏移；
     未配平的残缺 calc( 不掩膜（行级近似，残余交由人判读）。"""
     chars = list(line)
-    lower = line.lower()
-    start = lower.find(CALC_OPEN)
-    while start != -1:
+    match = CALC_START_RE.search(line)
+    while match:
+        start = match.start()
         depth = 1
-        cursor = start + len(CALC_OPEN)
+        cursor = match.end()
         while cursor < len(line) and depth:
             if line[cursor] == "(":
                 depth += 1
@@ -100,9 +111,9 @@ def mask_calc_spans(line: str) -> str:
         if depth == 0:
             for index in range(start, cursor):
                 chars[index] = " "
-            start = lower.find(CALC_OPEN, cursor)
+            match = CALC_START_RE.search(line, cursor)
         else:
-            start = lower.find(CALC_OPEN, start + len(CALC_OPEN))
+            match = CALC_START_RE.search(line, start + len(CALC_OPEN))
     return "".join(chars)
 
 
@@ -110,7 +121,9 @@ def first_hit_column(rule_id: str, regex: re.Pattern[str], line: str) -> int | N
     """该行该形态首个非豁免命中的 0 起始列；无命中返回 None。"""
     text = mask_calc_spans(line) if rule_id == "px-literal" else line
     for match in regex.finditer(text):
-        if rule_id == "px-literal" and float(match.group(0).removesuffix("px")) == 0.0:
+        if rule_id == "px-literal" and not any(
+            int(char) for char in match.group(0) if char.isdecimal()
+        ):
             continue  # 0px / 0.0px / -0px：零值豁免
         return match.start()
     return None
@@ -122,45 +135,43 @@ def scan_lines(path: Path, text: str) -> list[dict]:
         for rule_id, regex in RULES:
             column = first_hit_column(rule_id, regex, line)
             if column is not None:
-                findings.append({
-                    "rule_id": rule_id,
-                    "path": str(path),
-                    "line": lineno,
-                    "column": column + 1,
-                    "snippet": line.strip()[:SNIPPET_MAX_CHARS],
-                })
+                findings.append(
+                    {
+                        "rule_id": rule_id,
+                        "path": str(path),
+                        "line": lineno,
+                        "column": column + 1,
+                        "snippet": line.strip()[:SNIPPET_MAX_CHARS],
+                    }
+                )
     return findings
 
 
 def is_whitelisted(path: Path) -> bool:
-    return ".test." in path.name or path.parts[-len(TOKEN_SOURCE_SEGMENTS):] == TOKEN_SOURCE_SEGMENTS
+    return (
+        ".test." in path.name or path.parts[-len(TOKEN_SOURCE_SEGMENTS) :] == TOKEN_SOURCE_SEGMENTS
+    )
 
 
-def iter_scan_files(root: Path, errors: list[dict]) -> Iterator[Path]:
-    for path in iter_files(root, EXCLUDED_DIR_NAMES, errors):
-        if path.suffix.lower() in SCAN_EXTENSIONS and not is_whitelisted(path):
-            yield path
+def iter_scan_files(root: Path, errors: list[dict]) -> Iterator[tuple[Path, bool]]:
+    def classify_target(path: Path) -> bool | None:
+        return True if path.suffix.lower() in SCAN_EXTENSIONS and not is_whitelisted(path) else None
+
+    return iter_targets(root, EXCLUDED_DIR_NAMES, errors, classify_target)
 
 
 def scan(root: Path) -> tuple[list[dict], list[dict], int]:
-    """返回 (findings, errors, scanned)：单文件失败记入 errors 后继续。"""
-    findings: list[dict] = []
     errors: list[dict] = []
-    scanned = 0
-    for path in iter_scan_files(root, errors):
-        scanned += 1
-        try:
-            findings.extend(scan_lines(path, read_source(path)))
-        except FileScanError as exc:
-            errors.append({"path": str(path), "error": str(exc)})
-    return findings, errors, scanned
+
+    def scan_file(path: Path, _kind: bool, text: str, findings: list[dict]) -> None:
+        findings.extend(scan_lines(path, text))
+
+    return scan_targets(iter_scan_files(root, errors), errors, read_source, scan_file)
 
 
 def render_human(findings: list[dict], errors: list[dict], scanned: int, status: str) -> str:
     lines: list[str] = []
-    by_rule: dict[str, list[dict]] = {}
-    for finding in findings:
-        by_rule.setdefault(finding["rule_id"], []).append(finding)
+    by_rule = group_findings(findings)
     for rule_id, _regex in RULES:
         if rule_id not in by_rule:
             continue
@@ -171,10 +182,8 @@ def render_human(findings: list[dict], errors: list[dict], scanned: int, status:
         lines.append(f"ERROR: {error['path']}: {error['error']}")
     if scanned == 0:
         lines.append("ERROR: 扫描面零文件（目标下没有 .ts/.tsx 文件），不能判定为干净")
-    counts = ", ".join(f"{rule_id}={len(by_rule[rule_id])}" for rule_id, _regex in RULES if rule_id in by_rule)
-    lines.append(f"scanned: {scanned} files")
-    lines.append(f"findings: {len(findings)} ({counts or 'none'})")
-    lines.append(f"RESULT: {status}")
+    ordered = {rule_id: by_rule[rule_id] for rule_id, _ in RULES if rule_id in by_rule}
+    lines.extend(report_footer(scanned, report_counts(ordered), status))
     return "\n".join(lines)
 
 
@@ -185,32 +194,19 @@ def main(argv: list[str] | None = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("target", type=Path, help="扫描目标目录（或单个 .ts/.tsx 文件）")
-    parser.add_argument("--json", action="store_true", help="输出机器可读 JSON 结果（findings 附 column，1 起始行内列）")
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="输出机器可读 JSON 结果（findings 附 column，1 起始行内列）",
+    )
     args = parser.parse_args(argv)
 
-    target = args.target.resolve()
-    if not target.exists():
-        message = f"目标路径不存在: {target}"
-        if args.json:
-            print(json.dumps({"status": "error", "error": message}, ensure_ascii=False))
-        else:
-            print(f"ERROR: {message}", file=sys.stderr)
-        return 2
-
+    try:
+        target = resolve_target(args.target)
+    except UsageError as exc:
+        return cli_error(str(exc), args.json)
     findings, errors, scanned = scan(target)
-    status = result_status(findings, errors, scanned)
-    counts: dict[str, int] = {}
-    for finding in findings:
-        counts[finding["rule_id"]] = counts.get(finding["rule_id"], 0) + 1
-    if args.json:
-        print(json.dumps(
-            {"status": status, "scanned": scanned, "counts": counts,
-             "findings": findings, "errors": errors},
-            ensure_ascii=False,
-        ))
-    else:
-        print(render_human(findings, errors, scanned, status))
-    return {"clean": 0, "dirty": 1}.get(status, 2)
+    return emit_report(findings, errors, scanned, args.json, render_human)
 
 
 if __name__ == "__main__":

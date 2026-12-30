@@ -307,7 +307,7 @@ finding:
 
 - `verdict=pass` 仅当 `retries.classification=pass` 且无未关闭 finding；
   `flaky` 不得推进基线；`not-run` 仅用于未执行。
-- 截图路径必须相对证据包、存在且 SHA-256 匹配；禁止绝对路径与 `..`。
+- 截图路径相对证据根目录，必须存在且 SHA-256 匹配。拒绝绝对路径、`..` 和符号链接。校验器的 `--root` 默认使用当前目录。
 - 记录由 `scripts/visual_review_check.py` 校验其结构子集（top-level 键、级别必需字段、截图路径/哈希、retry/verdict；退出码 0/1/2）；字段形状与枚举仍以本节示例为准，checker 通过不等于完整 schema 合规。
 
 ## 基线回归机制
@@ -321,7 +321,7 @@ finding:
 环境漂移 / 真实回归），不得改基线迁就现状。
 
 **基线位置**：`docs/visual-baselines/<version>/` + `manifest.json`
-（schema_version、version、source_pack、viewport、逐图
+（schema_version、version、source_pack、source_commit、environment、viewport、逐图
 file/route/theme/locale/sha256）；版本号只增不改，新版本建立后旧版本只读
 留存。
 
@@ -329,12 +329,12 @@ file/route/theme/locale/sha256）；版本号只增不改，新版本建立后�
 输出期望 vs 实际尺寸；透明资产保留 alpha（同 RGB 异 alpha 判差异）；差异
 像素占比阈值默认 **0.1%**（占比 > 阈值判失败），调整阈值须随变更记录理由；
 掩码清单在比对前统一掩蔽。实现真源为 `scripts/visual_baseline_check.py`
-（仅标准库 PNG 解码，比对政策复用 `visual_review_check.alpha_aware_equal`）。
+（仅标准库 PNG 解码，比对政策复用 `checks.evidence.alpha_aware_equal`）。
 
 **工具即真源**：回归结论以工具退出码与报告为准——退出码 0 全部通过 / 1 有
 失败或缺失 / 2 用法、IO 或格式错误；`--json` 逐图给出差异像素数、占比与差异
 坐标样本。人工不复述、不改写工具结论；基线 manifest 自证用
-`--manifest <path> --validate-only`（校验结构与逐图 sha256 与磁盘一致）。
+`--manifest <path> --validate-only`，按清单目录核对结构和逐图摘要。比对模式下外置清单的相对路径以 `--baseline` 为根，按清单逐项查找复采图。
 
 ## 响应式基线结构断言
 

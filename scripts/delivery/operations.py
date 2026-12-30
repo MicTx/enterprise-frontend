@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import os
 import signal
 from collections.abc import Iterator
@@ -11,12 +10,18 @@ from pathlib import Path
 from types import FrameType
 
 
-def sha256_of(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def identity(path: Path) -> tuple[int, int] | None:
+    """Identify directory entries without following a replacement symlink."""
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino
+
+
+def require_vacant(path: Path) -> None:
+    if identity(path) is not None:
+        raise FileExistsError(f"路径已占用，拒绝覆盖: {path}")
 
 
 @contextmanager

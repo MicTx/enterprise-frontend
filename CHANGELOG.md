@@ -6,6 +6,22 @@ The format follows Keep a Changelog headings so the packaging step can extract v
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-30
+
+### Changed
+
+- 双语 README 区分归档安装与开发仓库操作。维护手册按目录、工具、验证和故障恢复分开索引，归档移除开发专用命令。
+- 公开页面章节保留内容真实性要求，第三方许可边界见 `THIRD_PARTY_NOTICES.md`。
+- 检查器共用 JSON 解析、Markdown 标题、证据路径和扫描报告。离线门禁不再安装浏览器运行库，三项浏览器夹具改用 `EF_VISUAL_LIVE=1` 和 ego-browser 单独运行。
+- 安装器依赖归档顶层 `scripts/delivery/` 与 `scripts/checks/`。打包器逐文件核对双归档和发布树，支持 `--restore` 验证并恢复完整的旧批次。
+
+### Fixed
+
+- 将两组 CI 作业固定到 Ubuntu 24.04，检查实际执行的 Python、Node 和 Biome。修复项目列表和详情抽屉在不同时区下的日期断言。
+- 弹窗行为自检改由 ego-browser 驱动。旧回执评分增加可重复的离线反例。独立复核历史原件时，缺件、空流及已有摘要不符均无法通过。
+- 阻止覆盖 Git 工作树，切换和回滚前核对目录归属。只撤出和清理能完整验证的旧产物批次。遇到被替换的备份或目标时保留现场并报告冲突。
+- 拒绝重复 JSON 键、非有限数值、无效规则参数、越界引用和循环替代链。修复外置基线清单与实际比对图像可能不一致的问题。
+
 ## [1.9.1] - 2026-12-29
 
 ### Changed
@@ -427,7 +443,7 @@ The format follows Keep a Changelog headings so the packaging step can extract v
 ### Changed
 
 - Renamed the skill to `enterprise-frontend`. Reinstall under the new name, then remove the old installation.
-- Allowed `.zcode/` as ignored local agent state alongside `.agents/` so repository validation tolerates session-local plan files.
+- Excluded local agent state from repository validation.
 - Aligned `scripts/` with the current ruff 0.16 rule set so the release gate passes again: explicit `check=False` on `subprocess.run`, combined context managers, import ordering, bare `raise` in the restore path, and executable bits for shebanged scripts. No behavior change; the violations predated this release.
 
 ## [0.1.0] - 2026-09-21

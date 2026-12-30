@@ -2,21 +2,40 @@
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
+
+from checks.io import read_json, safe_relative_path
 
 SKILL_NAME_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 VERSION_RE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?")
 EXCLUDED_DIRS = frozenset(
-    {"node_modules", ".git", "dist", "coverage", ".spec", "test-results", "playwright-report"}
+    {
+        "node_modules",
+        ".git",
+        "dist",
+        "coverage",
+        ".spec",
+        "test-results",
+        "playwright-report",
+        ".agents",
+        ".claude",
+        ".codex",
+        ".cursor",
+        ".paseo",
+        ".pi",
+        ".zcode",
+        ".ruff_cache",
+    }
 )
-EXCLUDED_FILES = frozenset({"package-lock.json"})
+EXCLUDED_FILES = frozenset({"package-lock.json", ".git"})
 INSTALL_SUPPORT = (
+    "scripts/checks/__init__.py",
+    "scripts/checks/io.py",
     "scripts/delivery/__init__.py",
     "scripts/delivery/install.py",
     "scripts/delivery/operations.py",
@@ -68,16 +87,7 @@ def excluded_dir(name: str) -> bool:
 
 
 def validate_path(entry: str) -> None:
-    # Paths are POSIX relative names, including when the zip is unpacked on Windows.
-    if (
-        not isinstance(entry, str)
-        or not entry
-        or "\\" in entry
-        or ":" in entry
-        or any(ord(c) < 32 for c in entry)
-        or PureWindowsPath(entry).drive
-        or any(part in ("", ".", "..") for part in entry.split("/"))
-    ):
+    if safe_relative_path(entry) is None:
         raise PreconditionError(f"runtime 路径非法: {entry!r}")
 
 
@@ -114,18 +124,11 @@ def validate_entries(root: Path, entries: list[str]) -> None:
         raise PreconditionError("runtime 必须包含 SKILL.md 文件")
 
 
-def unique_fields(pairs: list[tuple[str, object]]) -> dict:
-    data = dict(pairs)
-    if len(data) != len(pairs):
-        raise PreconditionError("manifest.json 含重复字段")
-    return data
-
-
 def read_manifest(root: Path) -> dict:
     path = check_source(root, "manifest.json")
     try:
-        manifest = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
-    except (OSError, ValueError, RecursionError) as exc:
+        manifest = read_json(path)
+    except (OSError, ValueError) as exc:
         raise PreconditionError(f"manifest.json 无法读取或解析: {exc}") from exc
     if (
         not isinstance(manifest, dict)
@@ -221,7 +224,11 @@ def walk_files(directory: Path) -> list[str]:
 
 def include(rel: str, installing: bool) -> bool:
     parts = rel.split("/")
-    if any(excluded_dir(part) for part in parts[:-1]) or parts[-1] in EXCLUDED_FILES:
+    if (
+        any(excluded_dir(part) for part in parts[:-1])
+        or any(part.startswith(".env") for part in parts)
+        or parts[-1] in EXCLUDED_FILES
+    ):
         return False
     if any(is_forbidden(part) for part in parts):
         if installing:

@@ -533,7 +533,8 @@ describe('Projects 列表页', () => {
             ? {
                 ...row,
                 status: 'active' as const,
-                updatedAt: '2026-12-31T23:59:00+08:00',
+                // 固定本地显示时刻，再按接口约定传入带时区的时间戳。
+                updatedAt: new Date('2026-12-31T23:59:00').toISOString(),
               }
             : row,
         ),
