@@ -6,6 +6,13 @@ The format follows Keep a Changelog headings so the packaging step can extract v
 
 ## [Unreleased]
 
+## [1.9.3] - 2026-12-30
+
+### Fixed
+
+- 修复项目列表覆层回归测试在 CI 中超时的问题。限定行内查询范围，保留 100 条数据、行节点和列渲染次数断言，为该用例设置独立的执行时限。
+- 公开页面章节 `references/public-pages.md` 继续保留内容真实性要求，第三方许可边界见 `THIRD_PARTY_NOTICES.md`。
+
 ## [1.9.2] - 2026-12-30
 
 ### Changed

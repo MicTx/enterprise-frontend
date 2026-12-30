@@ -4,7 +4,7 @@
 
 [中文](README.md) · [English](README.en.md) · [使用规范](enterprise-frontend/SKILL.md) · [模板说明](enterprise-frontend/template/README.md) · [变更记录](CHANGELOG.md)
 
-[v1.9.2](https://github.com/MicTx/enterprise-frontend/tree/v1.9.2)
+[v1.9.3](https://github.com/MicTx/enterprise-frontend/tree/v1.9.3)
 
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)](./LICENSE)
 

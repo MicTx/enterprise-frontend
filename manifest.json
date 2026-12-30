@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "skill": "enterprise-frontend",
-  "version": "1.9.2",
+  "version": "1.9.3",
   "requires": {
     "python": ">=3.9",
     "bash": ">=3.2"

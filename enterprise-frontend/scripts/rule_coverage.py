@@ -65,6 +65,7 @@ RELEASED_VERSIONS = (
     "1.9.0",
     "1.9.1",
     "1.9.2",
+    "1.9.3",
 )
 # 未定版新规则用哨兵 since="unreleased"，定版时回填实际版本号（诚实优于伪填）。
 SINCE_SENTINELS = ("unreleased",)

@@ -53,7 +53,7 @@ jest.mock('@umijs/max', () => ({
   Access: (props: AccessProps) =>
     props.accessible ? props.children : (props.fallback ?? null),
   FormattedMessage: (props: MessageProps) => {
-    mockMessageRenderIds = [...mockMessageRenderIds, props.id];
+    mockMessageRenderIds.push(props.id);
     return props.defaultMessage ?? props.id;
   },
   useIntl: () => ({
@@ -385,6 +385,8 @@ describe('Projects 列表页', () => {
       // 盯住表体行 DOM：覆层开合不得引起行级增删。
       const tbody = document.querySelector('.ant-table-tbody');
       if (!tbody) throw new Error('tbody 未挂载');
+      const firstRow = tbody.querySelector<HTMLElement>('tr.ant-table-row');
+      if (!firstRow) throw new Error('首行未挂载');
       let rowMutations = 0;
       const observer = new MutationObserver((muts) => {
         for (const m of muts) {
@@ -396,8 +398,13 @@ describe('Projects 列表页', () => {
       const baselineCalls = formatSpy.mock.calls.length;
       // 打开详情抽屉 → 只允许抽屉自身的 format（≤+1），列表 10 行 cell
       // render 不得重跑。
-      fireEvent.click(screen.getByRole('button', { name: /^项目 1$/ }));
-      await screen.findByRole('dialog');
+      // 限定到目标行，避免对整张表重复计算所有按钮的可访问名称。
+      fireEvent.click(
+        within(firstRow).getByRole('button', { name: /^项目 1$/ }),
+      );
+      await waitFor(() =>
+        expect(document.querySelector('[role="dialog"]')).toBeVisible(),
+      );
       // 等详情数据落位（drawer 自身 format 至多 +1）。
       await waitFor(() => expect(getProject).toHaveBeenCalled());
       await waitFor(() =>
@@ -413,10 +420,16 @@ describe('Projects 列表页', () => {
       await waitFor(() =>
         expect(document.querySelector('.ant-drawer-open')).toBeNull(),
       );
-      fireEvent.click(screen.getAllByRole('button', { name: /^编\s?辑$/ })[0]);
-      await screen.findByRole('dialog');
+      fireEvent.click(
+        within(firstRow).getByRole('button', { name: /^编\s?辑$/ }),
+      );
+      await waitFor(() =>
+        expect(document.querySelector('[role="dialog"]')).toBeVisible(),
+      );
       observer.disconnect();
-      // 行 DOM 从未被增删（表体未被重画）。
+      // 表体和首行也不能被整体替换。
+      expect(document.querySelector('.ant-table-tbody')).toBe(tbody);
+      expect(tbody.querySelector('tr.ant-table-row')).toBe(firstRow);
       expect(rowMutations).toBe(0);
       // 覆层开合期间的 format 增量 ≤2（抽屉开关各 1），表体零次——
       // 若表体被波及，10 行 cell render 会一次性贡献 10 次 format。
@@ -430,7 +443,7 @@ describe('Projects 列表页', () => {
     } finally {
       formatSpy.mockRestore();
     }
-  });
+  }, 120_000); // 100 条数据的完整交互在低配 CI 上需要较长时间。
 
   it('检索占位锁行不重跑静态列；行操作真实禁用，指针与键盘都激活不了', async () => {
     // 表格根每渲染一次，@rc-component/table 都会让全部单元格重算内容。

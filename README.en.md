@@ -4,7 +4,7 @@ A frontend skill, runnable admin template and checks for designing and verifying
 
 [中文](README.md) · [English](README.en.md) · [Skill](enterprise-frontend/SKILL.md) · [Template](enterprise-frontend/template/README.md) · [Changelog](CHANGELOG.md)
 
-[v1.9.2](https://github.com/MicTx/enterprise-frontend/tree/v1.9.2)
+[v1.9.3](https://github.com/MicTx/enterprise-frontend/tree/v1.9.3)
 
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)](./LICENSE)
 
